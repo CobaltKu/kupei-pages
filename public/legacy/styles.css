@@ -172,6 +172,9 @@ table.tree{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
 .note .ev{color:var(--warn)}
 .note .gt{color:#F3A468}
 .note .muted{color:var(--faint)}
+.note .dx{display:inline-block;margin-top:2px;padding-left:8px;border-left:2px solid var(--line2);color:var(--text2)}
+.note .dx b{color:var(--text);font-weight:600}
+.note .dx b.ev{color:var(--warn)}
 .below{display:inline-block;font-size:10px;border:1px solid #6B4E2A;color:var(--accent2);border-radius:4px;padding:1px 5px;margin-left:6px}
 .rdtog{all:unset;cursor:pointer;color:var(--faint);font-size:11px;text-decoration:underline dotted}
 .vrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}

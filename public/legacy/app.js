@@ -872,6 +872,51 @@ function peerI4(p,first){
     default:return '<span class="peer ins"'+st+'>同業：'+esc(p.status)+'</span>';
   }
 }
+/* C-17③：K060 投資結構成因、K088 DPO 診斷（節點選用欄位 diagnostic_context，bridge 轉成 n.dx）。
+   只顯示資料端原始結論與數值，不重算、不補 0；欄位缺席（舊批次、金融不適用）不顯示這一段，不代表未觸發或無風險。 */
+var DX_RULE={RULE1_INSUFFICIENT_DATA:'規則1：資料不足',RULE2_NO_CAPEX:'規則2：無資本支出',RULE3_DIRECTION_MISMATCH:'規則3：偏離與投入金額方向不一致',RULE4_STRUCTURAL_CHANGE:'規則4：結構轉換',RULE5_INVESTMENT_EXPANSION:'規則5：投入加碼',RULE6_INVESTMENT_CONTRACTION:'規則6：投入收縮',RULE7_STABLE:'規則7：偏離在 ±5 個百分點內',RULE8_UNCLASSIFIED:'規則8：未符合其他分類條件',DUAL_INSUFFICIENT_DATA:'雙主軸有一軸資料不足',DUAL_EQUAL_DEVIATION:'雙主軸偏離幅度相同'};
+var DX_COND={RULE4_PRIOR_SCORE_UNAVAILABLE:'規則4（結構轉換）：缺前年度 K059 分數',RULE4_CURRENT_SCORE_UNAVAILABLE:'規則4（結構轉換）：缺當期 K059 分數',RULE5_CURRENT_SCORE_UNAVAILABLE:'規則5（投入加碼）：缺當期 K059 分數',RULE6_CURRENT_SCORE_UNAVAILABLE:'規則6（投入收縮）：缺當期 K059 分數',K059_PRIOR_VERSIONED_SCORE_UNAVAILABLE:'K059 前年度版本分數不可得',K059_CURRENT_COMPARABLE_SCORE_UNAVAILABLE:'K059 當期可比分數不可得'};
+var DX_BRANCH={capex:'資本支出',rd:'研發',dual:'雙主軸（資本支出、研發）'};
+var DX_DPO={TRIGGERED:'已觸發',NOT_TRIGGERED:'未觸發',NOT_EVALUATED:'未評估'};
+var DX_DPOWHY={CLEAR:'年增未超過 15%',DPO_YOY_GT_15_PERCENT:'年增超過 15%，可能以延長付款支應資金',DPO_REQUIRES_AVG5_COST_BOTH_PERIODS:'本期與前期都要是應付帳款近五季末平均／近四季營業成本口徑才評估',DPO_SCOPE_OR_UNIT_UNVERIFIED:'財報範圍或單位未驗證',DPO_SCOPE_MISMATCH:'兩期財報範圍不一致',DPO_NONPOSITIVE_PRIOR:'前期 DPO 不為正數',DPO_DATA_UNAVAILABLE:'DPO 資料不可得'};
+/* DPO 口徑（CoKu 2026-12-04 核定）：只有 AVG5／cost 有核定文字（規格 C84：DPO=365*AVG5(C083,t)/T(C048,t)）；其他口徑照慣例「待查：代碼」，原代碼放滑鼠提示 */
+var DX_SIG={'AVG5／cost':'應付帳款近五季末平均／近四季營業成本'};
+function dxSig(a){if(!a||!a.length)return '—';var c=a.join('／');return '<span title="'+esc(c)+'">'+esc(DX_SIG[c]||'待查：'+c)+'</span>';}
+function dxCode(map,c){return '<span title="'+esc(c)+'">'+esc(map[c]||c)+'</span>';}
+function dxYears(y){if(!y||!y.length)return '—';var ok=y.every(function(v,i){return i===0||v===y[i-1]+1;});return esc(ok&&y.length>2?y[0]+'–'+y[y.length-1]:y.join('、'));}
+function dxSigned(v,d,u){if(v==null)return '—';return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+u;}
+function dxHtml(d){
+  if(!d||typeof d!=='object')return '';
+  var L=[];
+  if(d.kind==='k060'){
+    L.push('投資結構成因：<b>'+esc(d.conclusion||'—')+'</b>'+(d.rule?'（'+dxCode(DX_RULE,d.rule)+'）':''));
+    L.push('主軸：'+esc(DX_BRANCH[d.path]||d.path||'—')+'｜基準期 '+dxYears(d.window));
+    var dual=d.paths.length>1;
+    d.paths.forEach(function(p){
+      var seg=[];
+      if(dual)seg.push(esc(p.conclusion||'—')+(p.rule?'（'+dxCode(DX_RULE,p.rule)+'）':''));
+      if(p.dev!=null)seg.push('<span title="主要指標 '+esc(p.metric||'—')+'">偏離 '+dxSigned(p.dev,1,' 個百分點')+'</span>');
+      if(p.amt!=null)seg.push('投入金額'+(p.amt>0?'高於':p.amt<0?'低於':'等於')+'基準均值');
+      if(p.belowDep)seg.push('資本支出低於帳面折舊');
+      if(dual||p.years.join()!==d.window.join())seg.push('基準年 '+dxYears(p.years));
+      if(dual&&p.skipped.length)seg.push('略過 '+p.skipped.map(function(c){return dxCode(DX_COND,c);}).join('、'));
+      if(seg.length)L.push(esc(DX_BRANCH[p.branch]||p.branch)+'：'+seg.join('｜'));
+    });
+    if(d.skipped.length)L.push('略過條件：'+d.skipped.map(function(c){return dxCode(DX_COND,c);}).join('、'));
+    if(d.unassessed.length)L.push('未評估條件：'+d.unassessed.map(function(c){return dxCode(DX_COND,c);}).join('、'));
+    return '<span class="dx" data-dx="k060">'+L.join('<br>')+'</span>';
+  }
+  if(d.kind==='dpo'){
+    var day=function(v){return v==null?'—':v.toFixed(1)+' 天';};
+    L.push('DPO（應付帳款天數）：本期 '+day(d.dpo)+'｜前期 '+day(d.prior)+'｜年增 '+(d.yoy==null?'—':dxSigned(d.yoy*100,1,'%')));
+    var a=DX_DPO[d.as]||d.as,why=d.why?'（'+dxCode(DX_DPOWHY,d.why)+'）':'';
+    L.push('DPO 警示：'+(d.as==='TRIGGERED'?'<b class="ev">'+esc(a)+'</b>':'<b>'+esc(a)+'</b>')+why);
+    L.push('口徑：本期 '+dxSig(d.sig)+'｜前期 '+dxSig(d.psig));
+    L.push('<span class="muted">DPO 警示只揭露，不扣分、不影響排名</span>');
+    return '<span class="dx" data-dx="dpo">'+L.join('<br>')+'</span>';
+  }
+  return '';
+}
 function treeNote(n,lv,key,C){
   var parts=[];
   if(lv===1){
@@ -886,6 +931,7 @@ function treeNote(n,lv,key,C){
     var stx=STATUS[n.st];if(stx)parts.push('<span class="ev">'+esc(stx)+'</span>');
     if(n.r&&n.r.length)parts.push('<span class="ev">'+trHtml(n.r)+'</span>');
   }
+  var dx=dxHtml(n.dx);if(dx)parts.push(dx);
   /* I2：presentation_notes 顯示 text_zh；格內狀態碼不變 */
   (n.pn||[]).forEach(function(x){parts.push('<span class="ev pn" title="'+esc(x.code||'')+'">'+esc(x.text_zh||tr1(x.code))+'</span>');});
   var src=C.notesBy[n.id];

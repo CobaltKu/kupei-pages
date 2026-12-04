@@ -183,6 +183,47 @@ function gateNote(ds: Dataset, t: any[]): Json {
   }
 }
 
+/**
+ * 節點的選用欄位 diagnostic_context（C-17③，合約 SPEC32_DIAGNOSTIC_UI_CONTRACT_20261204）：
+ *   投資結構成因（K060）：path、baseline_window、conclusion、conclusion_rule、skipped／unassessed_conditions、paths（各主軸原始結論）
+ *   DPO 診斷（K088）：dpo、dpo_prior、dpo_yoy（比例）、dpo_signature、dpo_prior_signature、dpo_assessment、dpo_assessment_reason
+ * 依內容判斷種類（不綁節點代號），只收合約列出的鍵並檢查型別；沒有欄位、null 或形狀不對都回 null，畫面維持原樣。
+ * 不重算、不補值：缺的數字維持 null，畫面顯示「—」。
+ */
+function diagOf(x: unknown): Json | null {
+  if (!isObj(x)) return null
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const s = (v: unknown) => (typeof v === 'string' && v ? v : null)
+  const ss = (v: unknown) => strs(v) ?? []
+  const years = (v: unknown) => (Array.isArray(v) ? v.filter((y): y is number => typeof y === 'number' && Number.isInteger(y)) : [])
+  if (typeof x.dpo_assessment === 'string') {
+    return {
+      kind: 'dpo', dpo: n(x.dpo), prior: n(x.dpo_prior), yoy: n(x.dpo_yoy),
+      sig: ss(x.dpo_signature), psig: ss(x.dpo_prior_signature), as: x.dpo_assessment, why: s(x.dpo_assessment_reason),
+    }
+  }
+  if (typeof x.conclusion === 'string' || typeof x.conclusion_rule === 'string') {
+    const paths: Json[] = []
+    if (isObj(x.paths)) {
+      const keys = Object.keys(x.paths).sort((a, b) => (a === 'capex' ? -1 : b === 'capex' ? 1 : a.localeCompare(b)))
+      for (const k of keys) {
+        const p = x.paths[k]
+        if (!isObj(p)) continue
+        paths.push({
+          branch: k, conclusion: s(p.conclusion), rule: s(p.conclusion_rule), metric: s(p.primary_metric),
+          dev: n(p.dev_pp), amt: n(p.amount_delta), years: years(p.baseline_years),
+          skipped: ss(p.skipped_conditions), unassessed: ss(p.unassessed_conditions), belowDep: p.below_book_depreciation === true,
+        })
+      }
+    }
+    return {
+      kind: 'k060', path: s(x.path), window: years(x.baseline_window), conclusion: s(x.conclusion), rule: s(x.conclusion_rule),
+      skipped: ss(x.skipped_conditions), unassessed: ss(x.unassessed_conditions), paths,
+    }
+  }
+  return null
+}
+
 function adaptCompany(ds: Dataset, id: string, tree: TreeNode[] | null, meta: MetaMap | null): Json {
   const row = ds.byId.get(id)
   const mt = isObj(meta?.[id]) ? meta![id] : undefined
@@ -210,7 +251,7 @@ function adaptCompany(ds: Dataset, id: string, tree: TreeNode[] | null, meta: Me
       peer: {
         group: typeof n.peer_group === 'string' ? n.peer_group : null, rank: num(n.peer_rank), pop: num(n.peer_rank_population),
         status: peerStatus, has: peerStatus != null,
-      }, pn: [],
+      }, pn: [], dx: diagOf(n.diagnostic_context),
       c: (n.c || []).map((x) => conv(x, lv + 1, n.id)),
     }
   }
