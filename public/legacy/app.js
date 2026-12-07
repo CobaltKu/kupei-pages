@@ -61,7 +61,7 @@ var FID2NAME={};MJ.forEach(function(m){FID2NAME[m.id]=m.en;});
 function sim(id){
   var q=(typeof QT!=='undefined'&&QT.map[id])||null,v=(typeof VAL!=='undefined'&&VAL.on&&VAL.map[id])||null,nr=!!v&&v.ranking_eligible===false,ok=v&&v.status==='OK'&&!nr,part=v&&(v.status==='PARTIAL'||(nr&&v.status==='OK'));
   return {price:q&&q.status!=='REALTIME_UNAVAILABLE'?q.price:null,prev:q?q.prev_close:null,chgPct:q?q.change_pct:null,qst:q?q.status:null,qtime:q?q.source_time:null,
-    typ:ok||part?v.center:null,part:!!part,min:ok?v.lower:null,max:ok?v.upper:null,cap:ok?v.data_cap:null,gn:v&&!nr?v.implied_growth:null,gflag:v&&!nr?v.implied_growth_flag:null,flags:v?(v.flags||[]):[],vst:v?(part?'PARTIAL':v.status):null,rel:v?v.reliability_status||null:null,relf:v?(v.reliability_flags||[]):[],
+    typ:ok||part?v.center:null,part:!!part,min:ok?v.lower:null,max:ok?v.upper:null,cap:ok?v.data_cap:null,gn:v&&!nr?v.implied_growth:null,gflag:v&&!nr?v.implied_growth_flag:null,flags:v?(v.flags||[]).filter(function(c){return !(nr&&/^IMPLIED_GROWTH_/.test(c));}):[],vst:v?(part?'PARTIAL':v.status):null,rel:v?v.reliability_status||null:null,relf:v?(v.reliability_flags||[]):[],
     nr:nr,ev:v&&v.event_context&&typeof v.event_context==='object'&&!Array.isArray(v.event_context)?v.event_context:null};
 }
 /* CL-25（2026-12-07 CoKu 核定）：ranking_eligible=false（重大權益事件，事件後未滿五個完整年度）只展示中心值與限制，

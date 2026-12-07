@@ -88,10 +88,13 @@ await check('事件公司（0 年，子公司稀釋）：說明改為沿用原�
 })
 
 await check('後端形狀不對：ranking_eligible=false 卻是 OK 且帶上下限／成長率，前端仍只給中心值', async () => {
-  const p = await stock('2330', { 2330: { status: 'OK', lower: 1, upper: 99999, data_cap: 99999, implied_growth: 0.12, margin_of_safety: 0.5 } })
-  const v = await kv(p), f = await p.innerText('#s-flags')
+  const p = await stock('2330', { 2330: { status: 'OK', lower: 1, upper: 99999, data_cap: 99999, implied_growth: 0.12, margin_of_safety: 0.5,
+    implied_growth_flag: 'IMPLIED_GROWTH_BELOW_SEARCH_RANGE', flags: ['IMPLIED_GROWTH_BELOW_SEARCH_RANGE', 'GROWTH_UNSTABLE'] } })
+  const v = await kv(p), f = await p.innerText('#s-flags'), fh = await p.innerHTML('#s-flags')
   must(v['安全邊際'] === '不提供' && v['下限'] === '—' && v['上限'] === '—' && v['數據上限'] === '—' && v['隱含成長率'] === '—', JSON.stringify(v))
-  lacks(f, '股價位置：')
+  lacks(f, '股價位置：', '隱含成長率低於')
+  // 5278 實例（e75c51f 候選）：後端仍發 IMPLIED_GROWTH_*，個股頁不得再以旗標呈現；其他旗標照常
+  must(!fh.includes('IMPLIED_GROWTH_') && fh.includes('GROWTH_UNSTABLE'), fh.slice(0, 400))
   await p.context().close()
 })
 
