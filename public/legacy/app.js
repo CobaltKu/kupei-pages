@@ -59,18 +59,29 @@ var FID2NAME={};MJ.forEach(function(m){FID2NAME[m.id]=m.en;});
 /* ---------- 估價與行情：尚未交付（K2／T3、FinMind 契約）；依 I5、I6 顯示「—」，不產生示意值 ---------- */
 /* ---------- 估價與行情：依 T3、T4 端點；未啟用或不可得時依 I5、I6 顯示「—」 ---------- */
 function sim(id){
-  var q=(typeof QT!=='undefined'&&QT.map[id])||null,v=(typeof VAL!=='undefined'&&VAL.on&&VAL.map[id])||null,ok=v&&v.status==='OK',part=v&&v.status==='PARTIAL';
+  var q=(typeof QT!=='undefined'&&QT.map[id])||null,v=(typeof VAL!=='undefined'&&VAL.on&&VAL.map[id])||null,nr=!!v&&v.ranking_eligible===false,ok=v&&v.status==='OK'&&!nr,part=v&&(v.status==='PARTIAL'||(nr&&v.status==='OK'));
   return {price:q&&q.status!=='REALTIME_UNAVAILABLE'?q.price:null,prev:q?q.prev_close:null,chgPct:q?q.change_pct:null,qst:q?q.status:null,qtime:q?q.source_time:null,
-    typ:ok||part?v.center:null,part:!!part,min:ok?v.lower:null,max:ok?v.upper:null,cap:ok?v.data_cap:null,gn:v?v.implied_growth:null,gflag:v?v.implied_growth_flag:null,flags:v?(v.flags||[]):[],vst:v?v.status:null,rel:v?v.reliability_status||null:null,relf:v?(v.reliability_flags||[]):[]};
+    typ:ok||part?v.center:null,part:!!part,min:ok?v.lower:null,max:ok?v.upper:null,cap:ok?v.data_cap:null,gn:v&&!nr?v.implied_growth:null,gflag:v&&!nr?v.implied_growth_flag:null,flags:v?(v.flags||[]):[],vst:v?(part?'PARTIAL':v.status):null,rel:v?v.reliability_status||null:null,relf:v?(v.reliability_flags||[]):[],
+    nr:nr,ev:v&&v.event_context&&typeof v.event_context==='object'&&!Array.isArray(v.event_context)?v.event_context:null};
+}
+/* CL-25（2026-12-07 CoKu 核定）：ranking_eligible=false（重大權益事件，事件後未滿五個完整年度）只展示中心值與限制，
+   前端不得以即時價重算安全邊際、不顯示股價位置、不參與安全邊際排序與偏貴分位；欄位缺席維持原行為 */
+var EVT_ZH={PARENT_CAPITAL_EVENT:'母公司現金增資',SUBSIDIARY_DILUTION_SCOPE_EVENT:'子公司上市／持股稀釋'};
+var NR_TIP='重大權益事件：估價只提供中心值參考，不計安全邊際，不列入估價排序';
+function evTxt(o){
+  var e=o.ev,f='重大權益事件';
+  if(e){var t=EVT_ZH[e.event_type]||'',d=typeof e.event_date==='string'?e.event_date:'',n=typeof e.complete_calendar_years==='number'&&isFinite(e.complete_calendar_years)?e.complete_calendar_years:null;
+    f+=(t||d?'（'+[t,d].filter(Boolean).join('，')+'）':'')+(n!=null?'：事件後完整年度 '+n+' 年，滿 5 年才恢復一般估價。'+(n>=3?'中心值改用事件後年度 ROE 平均':'中心值沿用原本的長期 ROE，未必反映事件後的獲利水準'):'');}
+  return f+'。此公司估價只提供中心值參考，不計安全邊際與隱含成長率，不顯示股價位置，也不列入估價排序；中心值是模型估算，不是目標價。';
 }
 /* U-4（2026-11-11 CoKu 核定；契約 CL23_REMAINING_INPUT_AND_U4_ACCEPTANCE_20261113）：UNSTABLE_ROE／SHARE_COUNT_CHECK／SHORT_HISTORY 任一成立＝可靠度較低。
    約半數有估價公司會命中，標記維持低調：表格只在中心值旁加淡色上標，個股頁才寫明原因 */
 function relLow(o){return o.typ!=null&&o.rel==='LOWER_RELIABILITY';}
 function relTip(o){return '可靠度較低'+(o.relf.length?'：'+o.relf.map(tr1).join('、'):'')+'。中心值參考性較低，解讀時宜保守。';}
 function ctrHtml(o){return fmt(o.typ)+(relLow(o)?'<sup class="rmk" title="'+esc(relTip(o))+'" aria-label="'+esc(relTip(o))+'">低</sup>':'');}
-function margin(o){return (o.typ!=null&&o.typ>0&&o.price!=null)?(o.typ-o.price)/o.typ*100:null;}
+function margin(o){return (!o.nr&&o.typ!=null&&o.typ>0&&o.price!=null)?(o.typ-o.price)/o.typ*100:null;}
 // T3 PARTIAL（2026-10-24 CoKu 核定）：只有中心值，安全邊際加「*」標記
-function mgTxt(o,mg){return esc(pct(mg))+(o.part&&mg!=null?'<sup class="pmk" title="僅中心值：估價區間不完整或次序異常，不提供上下限">*</sup>':'');}
+function mgTxt(o,mg){if(o.nr)return esc(pct(null))+'<sup class="pmk" title="'+esc(NR_TIP)+'" aria-label="'+esc(NR_TIP)+'">事</sup>';return esc(pct(mg))+(o.part&&mg!=null?'<sup class="pmk" title="僅中心值：估價區間不完整或次序異常，不提供上下限">*</sup>':'');}
 /* U-1（2026-11-11 CoKu 核定，2026-11-12 回測複查通過）：安全邊際不依正負套漲跌色；只有落在全市場最低五分之一（最貴）者標警示色 */
 var MGC={v:-1,cut:null};
 function mgCut(){var v=typeof QT!=='undefined'?QT.v:0;if(MGC.v===v)return MGC.cut;var a=[];MARKET.forEach(function(r){var m=margin(sim(r.id));if(m!=null)a.push(m);});a.sort(function(x,y){return x-y;});MGC.v=v;MGC.cut=a.length>=50?a[Math.floor(a.length/5)-1]:null;return MGC.cut;}
@@ -1017,7 +1028,7 @@ function sRender(){
 function sValRender(id){
   var r=BYID[id];if(!r)return;var o=sim(id),mg=margin(o);
   $('s-vbase').textContent=(QT.on?qtLabel().replace(/<[^>]+>/g,''):'行情尚未接上')+'｜估價基準日 '+(VAL.on&&VAL.date?md(VAL.date):'—');
-  var kv=[[EX.stale?pxLabel()+' <span class="stale-ic">⚠</span>':pxLabel(),EX.stale&&o.price!=null?'<span class="stale">'+fmt(o.price)+'</span>':pxHtml(o)],['中心',fmt(o.typ)+(relLow(o)?' <span class="rlab">可靠度較低</span>':'')],[EX.stale?'安全邊際 <span class="stale-ic">⚠</span>':'安全邊際','<span style="'+mgStyle(mg)+'">'+pct(mg)+'</span>'],['隱含成長率',gnHtml(o)],['下限',fmt(o.min)],['上限',fmt(o.max)],['數據上限',fmt(o.cap)]];
+  var kv=[[EX.stale?pxLabel()+' <span class="stale-ic">⚠</span>':pxLabel(),EX.stale&&o.price!=null?'<span class="stale">'+fmt(o.price)+'</span>':pxHtml(o)],['中心',fmt(o.typ)+(relLow(o)?' <span class="rlab">可靠度較低</span>':'')],[EX.stale?'安全邊際 <span class="stale-ic">⚠</span>':'安全邊際',o.nr?'<span style="color:var(--muted)" title="'+esc(NR_TIP)+'">不提供</span>':'<span style="'+mgStyle(mg)+'">'+pct(mg)+'</span>'],['隱含成長率',gnHtml(o)],['下限',fmt(o.min)],['上限',fmt(o.max)],['數據上限',fmt(o.cap)]];
   function plain(h){return String(h).replace(/<[^>]+>/g,' ').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();}
   $('s-val').innerHTML=kv.map(function(x){return '<div title="'+esc(plain(x[0])+'：'+plain(x[1]))+'"><div class="k">'+x[0]+'</div><div class="v num">'+x[1]+'</div></div>';}).join('');
   // 共通限制每家都相同，收合顯示一次；原因碼已在狀態說明列出的旗標不再重複（2026-10-24 正式快照核對）
@@ -1033,9 +1044,10 @@ function sValRender(id){
     if(o.cap!=null&&o.price>o.cap&&bf.indexOf('PRICE_ABOVE_DATA_SUPPORT')<0){var t0=tr1('PRICE_ABOVE_DATA_SUPPORT');seen[t0]=1;f.push('<span class="flag" title="'+esc(pxWord()+' '+fmt(o.price)+' 高於數據上限 '+fmt(o.cap))+'">'+esc(t0)+'</span>');}}
   bf.forEach(function(c){var t=tr1(c);if(seen[t])return;seen[t]=1;f.push('<span class="flag" title="'+esc(c)+'">'+esc(t)+'</span>');});
   if(!VAL.on)f.push('<span class="placeholder">估價尚未提供。</span>');else if(o.vst&&o.vst!=='OK')f.push('<span class="placeholder" title="'+esc(o.vst)+'">此公司估價'+(o.vst==='PARTIAL'?'只提供中心值，不提供上下限與數據上限':o.vst==='NOT_APPLICABLE'?'不適用':'不可得')+(rc.length?'：'+trHtml(rc):'')+'。</span>');
-  if(!QT.on)f.push('<span class="placeholder">行情尚未接上。</span>');else if(VAL.on)f.push('<span class="placeholder">安全邊際依'+(PAGES?(QT.live?'FinMind 盤中價':QT.close?'FinMind 收盤快照價（正式收盤待更新）':QT.intra?'證交所盤中快照價':'最近收盤價'):'即時股價')+'計算，與規格書以估價基準日收盤價計算的數值不同。</span>');
+  if(VAL.on&&o.nr)f.push('<span class="placeholder" id="s-vevent">'+esc(evTxt(o))+'</span>');
+  if(!QT.on)f.push('<span class="placeholder">行情尚未接上。</span>');else if(VAL.on&&!o.nr)f.push('<span class="placeholder">安全邊際依'+(PAGES?(QT.live?'FinMind 盤中價':QT.close?'FinMind 收盤快照價（正式收盤待更新）':QT.intra?'證交所盤中快照價':'最近收盤價'):'即時股價')+'計算，與規格書以估價基準日收盤價計算的數值不同。</span>');
   /* 2026-11-11 CoKu 核定：估價判讀提醒（回測顯示安全邊際只能辨識偏貴，中心值不是目標價） */
-  if(VAL.on&&o.typ!=null)f.push('<span class="placeholder" id="s-vread">安全邊際是偏貴警示，不是買進訊號，正值不代表會上漲；中心值是模型估算，不是目標價。警示色表示安全邊際位於全市場最低五分之一（偏貴）。</span>');
+  if(VAL.on&&o.typ!=null&&!o.nr)f.push('<span class="placeholder" id="s-vread">安全邊際是偏貴警示，不是買進訊號，正值不代表會上漲；中心值是模型估算，不是目標價。警示色表示安全邊際位於全市場最低五分之一（偏貴）。</span>');
   $('s-flags').innerHTML=f.join('');
 }
 
