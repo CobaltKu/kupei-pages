@@ -379,7 +379,7 @@ main{position:relative}
   #pg-home{gap:6px}
   .loading{z-index:65}
   #pg-stock .split>.right{display:contents}
-  #s-valcard{order:1}#pg-stock .split>.left{order:2}#s-repcard{order:3}#s-qcard{order:4}#s-news{order:5}
+  #s-valcard{order:1}#s-reccard{order:1}#pg-stock .split>.left{order:2}#s-repcard{order:3}#s-qcard{order:4}#s-news{order:5}
   #pg-stock .split{gap:10px}
   .rtwo{flex-direction:column;overflow:auto}.rtwo>.r{display:none}
   .q{grid-template-columns:auto minmax(0,1fr)}.q .qa{grid-column:1/-1;justify-content:flex-end}

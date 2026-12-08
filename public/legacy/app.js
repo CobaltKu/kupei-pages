@@ -990,6 +990,8 @@ function sRender(){
   var id=SP.id,r=BYID[id];
   /* 找不到公司：估價、報告、問題、新聞卡片與上下家按鈕都隱藏，不留上一家的內容 */
   ['s-valcard','s-repcard','s-qcard','s-news','s-prev','s-next'].forEach(function(x){$(x).hidden=!r;});
+  /* C18 回復情境卡片只由 sRecRender 依資料顯示；找不到公司時一律隱藏並清空，不留上一家的情境（Codex 2026-12-08 複查 FAIL 修正） */
+  if(!r){$('s-reccard').hidden=true;$('s-rec').innerHTML='';$('s-recnote').innerHTML='';$('s-rectag').textContent='';$('s-recbase').textContent='';}
   if(!r){$('s-title').textContent='找不到公司 '+id;$('s-sub').textContent='';$('s-p2').textContent='';$('s-tree').innerHTML='<tr><td colspan="3" class="placeholder">沒有代號「'+esc(id)+'」的公司。請回首頁搜尋代號或名稱。</td></tr>';$('s-val').innerHTML='';$('s-flags').innerHTML='';$('s-vlimits').innerHTML='';$('s-vbase').textContent='';$('q-body').innerHTML='';$('s-report').innerHTML='';$('s-news').innerHTML='';QS.id=null;return;}
   var C=COMP[id]||null;
   $('s-title').innerHTML=esc(r.id+' '+r.name)+' '+dotFor(r.id)+' '+badges(r,C);
@@ -1049,6 +1051,50 @@ function sValRender(id){
   /* 2026-11-11 CoKu 核定：估價判讀提醒（回測顯示安全邊際只能辨識偏貴，中心值不是目標價） */
   if(VAL.on&&o.typ!=null&&!o.nr)f.push('<span class="placeholder" id="s-vread">安全邊際是偏貴警示，不是買進訊號，正值不代表會上漲；中心值是模型估算，不是目標價。警示色表示安全邊際位於全市場最低五分之一（偏貴）。</span>');
   $('s-flags').innerHTML=f.join('');
+  sRecRender(id);
+}
+/* C18 獲利回復情境（V3.0.32 Valuation spec F19，C18_RECOVERY_SCENARIO_V1；2026-12-08 CL-29）：
+   valuation 選用欄位 recovery_scenario，獨立卡片呈現。最多 PARTIAL、只有中心代表「長期正常化」；
+   不計安全邊際、不與股價比較、不進估價排序／偏貴分位，也不回寫一般估價的中心、上下限或 sim()。
+   ELIGIBLE 但狀態不是 PARTIAL 視為形狀不對，不顯示數值；上下限只在 range_ordered===true 時顯示 */
+var REC_ZH={ONE_LOSS_YEAR:'近五年有一個虧損年度',MULTIPLE_LOSS_YEARS:'近五年有兩個以上虧損年度',
+  FIVE_NONPOSITIVE_QUARTERS:'近四季合計獲利已連續五季為零或虧損，視為尚未回復',RANGE_INVERSION:'情境上下限次序異常，不提供區間',
+  ANNUAL_INPUT_MISSING:'近五年年度資料不足',FIVE_YEAR_WINDOW_INCOMPLETE:'近五年年度資料不完整',
+  TTM_QUARTER_SEQUENCE_INCOMPLETE:'季資料不連續，無法判定獲利是否回復',NONPOSITIVE_NORMALIZED_ROE:'排除最佳年度後平均 ROE 不為正',
+  HIGH_ROE_NOT_ABOVE_TERMINAL_GROWTH:'高情境 ROE 未高於終值成長率，無法計算上限'};
+var REC_BRANCH={MODEL_B_LOW_ROE_ABOVE_TERMINAL_GROWTH:'模型 B（低情境 ROE 高於終值成長率）',MODEL_A_LOW_ROE_NOT_ABOVE_TERMINAL_GROWTH:'模型 A（低情境 ROE 未高於終值成長率）'};
+function recTr(c){return REC_ZH[c]||(TR[c]!=null?TR[c]:'待查：'+c);}
+function recNum(x){return typeof x==='number'&&isFinite(x)?x:null;}
+function recRoe(x){x=recNum(x);return x==null?'—':(x*100).toFixed(1)+'%';}
+function sRecRender(id){
+  var card=$('s-reccard');if(!card)return;
+  var v=VAL.on?VAL.map[id]:null,s=v&&v.recovery_scenario;
+  if(!s||typeof s!=='object'||Array.isArray(s)){card.hidden=true;return;}
+  var el=s.eligibility,rs=(Array.isArray(s.reasons)?s.reasons:[]).filter(function(c){return typeof c==='string';});
+  var rsHtml=rs.map(function(c){return '<span title="'+esc(c)+'">'+esc(recTr(c))+'</span>';}).join('；');
+  var per=typeof s.score_period==='string'?s.score_period:'';
+  $('s-recbase').textContent=per?'資料期 '+per:'';
+  var note=[];
+  if(el==='ELIGIBLE'&&s.status==='PARTIAL'){
+    var ord=s.range_ordered===true,ctr=recNum(s.center),lo=recNum(s.lower),hi=recNum(s.upper);
+    var kv=[['長期正常化中心',fmt(ctr)],['情境下限',ord?fmt(lo):'不提供'],['情境上限',ord?fmt(hi):'不提供'],
+      ['正常化 ROE',recRoe(s.normalized_roe)],['不回復每股淨值',fmt(recNum(s.no_recovery_bvps))],
+      ['近五年虧損年數',recNum(s.loss_year_count)==null?'—':String(s.loss_year_count)],
+      ['排除最佳年度',recNum(s.excluded_best_year)==null?'—':String(s.excluded_best_year)]];
+    $('s-rec').innerHTML=kv.map(function(x){return '<div title="'+esc(x[0]+'：'+x[1])+'"><div class="k">'+esc(x[0])+'</div><div class="v num">'+esc(x[1])+'</div></div>';}).join('');
+    $('s-rectag').textContent='非正式估價';
+    var br=REC_BRANCH[s.model_branch];
+    if(rsHtml)note.push('<span class="flag">'+rsHtml+'</span>');
+    note.push('<span class="placeholder" id="s-recread">這是假設獲利回到近五年正常水準（排除最佳一年後平均 ROE）的情境估算，不是目前估價：不計安全邊際、不與股價比較，也不列入估價排序；中心不是目標價或買點。'
+      +(ord?'':(lo==null||hi==null?'情境上下限有缺值，只提供中心。':'情境上下限次序異常，只提供中心。'))
+      +'「不回復每股淨值」是獲利不回復時的參考，不是下限。'+(br?'計算採'+esc(br)+'。':'')+'</span>');
+  }else{
+    $('s-rec').innerHTML='';
+    $('s-rectag').textContent=el==='NOT_ASSESSED'?'未評估':el==='NOT_APPLICABLE'?'不適用':'不可得';
+    note.push('<span class="placeholder" id="s-recread">獲利回復情境'+(el==='NOT_ASSESSED'?'未評估':el==='NOT_APPLICABLE'?'不適用':'資料不可得')+(rsHtml?'：'+rsHtml:'')+'。</span>');
+  }
+  $('s-recnote').innerHTML=note.join('');
+  card.hidden=false;
 }
 
 function sLoad(){
