@@ -1077,7 +1077,7 @@ function sRecRender(id){
   var note=[];
   if(el==='ELIGIBLE'&&s.status==='PARTIAL'){
     var ord=s.range_ordered===true,ctr=recNum(s.center),lo=recNum(s.lower),hi=recNum(s.upper);
-    var kv=[['長期正常化中心',fmt(ctr)],['情境下限',ord?fmt(lo):'不提供'],['情境上限',ord?fmt(hi):'不提供'],
+    var kv=[['正常化情境價',fmt(ctr)],['情境下限',ord?fmt(lo):'不提供'],['情境上限',ord?fmt(hi):'不提供'],
       ['正常化 ROE',recRoe(s.normalized_roe)],['不回復每股淨值',fmt(recNum(s.no_recovery_bvps))],
       ['近五年虧損年數',recNum(s.loss_year_count)==null?'—':String(s.loss_year_count)],
       ['排除最佳年度',recNum(s.excluded_best_year)==null?'—':String(s.excluded_best_year)]];
@@ -1085,9 +1085,10 @@ function sRecRender(id){
     $('s-rectag').textContent='非正式估價';
     var br=REC_BRANCH[s.model_branch];
     if(rsHtml)note.push('<span class="flag">'+rsHtml+'</span>');
-    note.push('<span class="placeholder" id="s-recread">這是假設獲利回到近五年正常水準（排除最佳一年後平均 ROE）的情境估算，不是目前估價：不計安全邊際、不與股價比較，也不列入估價排序；中心不是目標價或買點。'
-      +(ord?'':(lo==null||hi==null?'情境上下限有缺值，只提供中心。':'情境上下限次序異常，只提供中心。'))
-      +'「不回復每股淨值」是獲利不回復時的參考，不是下限。'+(br?'計算採'+esc(br)+'。':'')+'</span>');
+    /* 模型分支只放滑鼠提示，不顯示在卡片上（CoKu 2026-12-08 核定） */
+    note.push('<span class="placeholder" id="s-recread"'+(br?' title="'+esc('計算採'+br)+'"':'')+'>這是假設獲利回到近五年正常水準（排除最佳一年後平均 ROE）的情境估算，不是目前估價：不計安全邊際、不與股價比較，也不列入估價排序；情境價不是目標價或買點。'
+      +(ord?'':(lo==null||hi==null?'情境上下限有缺值，只提供情境價。':'情境上下限次序異常，只提供情境價。'))
+      +'「不回復每股淨值」是獲利不回復時的參考，不是下限。</span>');
   }else{
     $('s-rec').innerHTML='';
     $('s-rectag').textContent=el==='NOT_ASSESSED'?'未評估':el==='NOT_APPLICABLE'?'不適用':'不可得';

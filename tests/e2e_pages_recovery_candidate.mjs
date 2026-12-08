@@ -52,19 +52,22 @@ try{
  await check('1219 ordered ELIGIBLE: center/lower/upper shown in separate card; general valuation untouched',async()=>{
   const r=await page('1219'),s=S('1219');
   must(!r.hidden,'card hidden');must(r.tag==='非正式估價',r.tag);
-  must(r.rec['長期正常化中心']===fmt(s.center),JSON.stringify(r.rec));must(r.rec['情境下限']===fmt(s.lower)&&r.rec['情境上限']===fmt(s.upper),JSON.stringify(r.rec));
+  must(r.rec['正常化情境價']===fmt(s.center),JSON.stringify(r.rec));must(r.rec['情境下限']===fmt(s.lower)&&r.rec['情境上限']===fmt(s.upper),JSON.stringify(r.rec));
   must(r.rec['正常化 ROE']===(s.normalized_roe*100).toFixed(1)+'%',r.rec['正常化 ROE']);
   must(r.rec['排除最佳年度']===String(s.excluded_best_year),'best year');
   must(r.val['中心']==='—'&&r.val['安全邊際']==='—'&&r.val['下限']==='—'&&r.val['上限']==='—',JSON.stringify(r.val));
   must(r.note.includes('不計安全邊際')&&r.note.includes('不是目標價或買點'),r.note);
   must(!r.flags.includes('股價位置'),'price position leaked');
+  /* CoKu 2026-12-08 核定：模型分支只放滑鼠提示，卡片文字不出現 */
+  must(!/模型 [AB]|計算採|中心/.test(r.note),'model branch or 中心 wording on card: '+r.note);
+  must(/^計算採模型 [AB]（/.test(await r.p.getAttribute('#s-recread','title')||''),'model branch tooltip missing');
   must(!Object.keys(r.rec).some(k=>/安全邊際|隱含成長/.test(k)),'MOS/growth key in scenario');
   await r.c.close();return JSON.stringify(r.rec);
  });
  await check('1218 inverted: no range, center only, inversion reason',async()=>{
   const r=await page('1218'),s=S('1218');must(s.range_ordered===false,'fixture');
-  must(r.rec['長期正常化中心']===fmt(s.center)&&r.rec['情境下限']==='不提供'&&r.rec['情境上限']==='不提供',JSON.stringify(r.rec));
-  must(r.note.includes('次序異常')&&r.note.includes('近五年有一個虧損年度'),r.note);await r.c.close();
+  must(r.rec['正常化情境價']===fmt(s.center)&&r.rec['情境下限']==='不提供'&&r.rec['情境上限']==='不提供',JSON.stringify(r.rec));
+  must(r.note.includes('次序異常，只提供情境價')&&r.note.includes('近五年有一個虧損年度'),r.note);await r.c.close();
  });
  await check('6276 missing bound: no range, missing-value note',async()=>{
   const r=await page('6276');must(r.rec['情境下限']==='不提供'&&r.rec['情境上限']==='不提供',JSON.stringify(r.rec));
