@@ -1059,7 +1059,7 @@ function sValRender(id){
    ELIGIBLE 但狀態不是 PARTIAL 視為形狀不對，不顯示數值；上下限只在 range_ordered===true 時顯示 */
 var REC_ZH={ONE_LOSS_YEAR:'近五年有一個虧損年度',MULTIPLE_LOSS_YEARS:'近五年有兩個以上虧損年度',
   FIVE_NONPOSITIVE_QUARTERS:'近四季合計獲利已連續五季為零或虧損，視為尚未回復',RANGE_INVERSION:'情境上下限次序異常，不提供區間',
-  ANNUAL_INPUT_MISSING:'近五年年度資料不足',FIVE_YEAR_WINDOW_INCOMPLETE:'近五年年度資料不完整',
+  ANNUAL_INPUT_MISSING:'年度淨利或權益缺值',FIVE_YEAR_WINDOW_INCOMPLETE:'近五年缺少年度財報',
   TTM_QUARTER_SEQUENCE_INCOMPLETE:'季資料不連續，無法判定獲利是否回復',NONPOSITIVE_NORMALIZED_ROE:'排除最佳年度後平均 ROE 不為正',
   HIGH_ROE_NOT_ABOVE_TERMINAL_GROWTH:'高情境 ROE 未高於終值成長率，無法計算上限'};
 var REC_BRANCH={MODEL_B_LOW_ROE_ABOVE_TERMINAL_GROWTH:'模型 B（低情境 ROE 高於終值成長率）',MODEL_A_LOW_ROE_NOT_ABOVE_TERMINAL_GROWTH:'模型 A（低情境 ROE 未高於終值成長率）'};
