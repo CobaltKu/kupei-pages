@@ -9,8 +9,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const checker = path.join(root, 'tools/check-dist-secrets.mjs')
 const fake = () => 'kptest' + crypto.randomBytes(24).toString('hex') // 54 字、英數混合
 const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `kp-${name}-`))
@@ -20,10 +21,10 @@ test('設了 VITE_KUPEI_TOKEN 建置，產物裡也沒有它', () => {
   const token = fake()
   const out = tmp('dist')
   try {
-    const r = spawnSync(path.join(root, 'node_modules/.bin/vite'), ['build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], {
+    const r = spawnSync(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], {
       cwd: root, encoding: 'utf8', env: { ...process.env, VITE_KUPEI_TOKEN: token },
     })
-    assert.equal(r.status, 0, 'vite build 失敗：' + (r.stderr || r.stdout).slice(0, 400))
+    assert.equal(r.status, 0, 'vite build 失敗：' + (r.error?.message || r.stderr || r.stdout || '').slice(0, 400))
     const all = [...fs.readdirSync(out, { recursive: true })].map((f) => path.join(out, String(f))).filter((f) => fs.statSync(f).isFile())
     assert.ok(all.some((f) => f.endsWith('.js')), '產物裡沒有 JS')
     for (const f of all) assert.ok(!fs.readFileSync(f, 'utf8').includes(token), `${path.relative(out, f)} 含有權杖`)
