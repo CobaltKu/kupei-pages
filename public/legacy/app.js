@@ -1470,7 +1470,19 @@ $('h-basis').textContent=basisTxt();
 function mfootRender(){$('h-mfoot').innerHTML=esc(basisTxt()+'｜模型分數'+(PAGES&&fmSrc()?'｜資料來源：FinMind':'')).replace(/\d{4}-\d{2}-\d{2}|\d{4}Q\d/g,'<span class="nb">$&</span>');}
 mfootRender();
 function calcVer(){var x=STAT&&STAT.data_calculation_version;return x?(/^v/i.test(String(x))?String(x):'V'+x):'';}
-function bannerRender(){var hv=$('hp-ver');if(hv&&calcVer())hv.textContent=calcVer();$('h-banner').innerHTML='<span><b>正式計算版本 '+esc(calcVer()||'（版本未提供）')+'</b>：模型分數供篩選與分析參考，不是投資建議；模型效度持續驗證中，首頁排序不代表分析結論。</span><span>否決／複核徽章：'+esc(GATE_LABEL)+'，不改分數與名次。</span><span>'+(QT.on?(PAGES?(QT.live?'行情為 FinMind 盤中價（約 30 秒更新；'+esc(QT.live.hms||'—')+'；資料來源：FinMind）':QT.close?(QT.close.pending.L&&QT.close.pending.O?'行情為 ':'行情：'+(QT.close.pending.L?'上櫃':'上市')+'為每日收盤，'+(QT.close.pending.L?'上市':'上櫃')+'暫用 ')+esc(md(QT.close.day))+' FinMind 收盤快照（正式收盤待更新；資料來源：FinMind）':QT.intra?'行情為證交所盤中快照（約 10 分鐘延遲，非逐筆即時；'+esc(QT.intra.hm||'—')+'）':'行情為每日收盤價（非即時，收盤日 '+esc(md(QT.tdate))+(fmSrc()?'；資料來源：FinMind':'')+'）'):'成交價來源 FinMind（主機每 30 秒更新）'):'行情尚未接上')+'；'+(VAL.on?'安全邊際依'+(PAGES?(QT.live||QT.intra?'盤中價':'收盤價'):'即時股價')+'計算':'估價尚未提供')+'。</span><span>項目與代碼說明見工作列「說明」。</span>';}
+/* 說明頁版本文字跟隨 Server 的正式計算版本；切換或回退版本時不需改前端（CoKu 2026-12-09）。
+   HP_VDIFF：各版與前一版的重點差異；新增版本時在此補一列。 */
+var HP_VDIFF=[['V3.0.29',[]],
+  ['V3.0.30',['估價：缺基準日股價時仍計算內在價值，只把安全邊際標為不可得。']],
+  ['V3.0.31',['估價：股數依時點面額計算，終值本益比改採 Gordon 模型。','K069：前五期改用年報數字。']],
+  ['V3.0.32',['負債指標：一年內到期長期借款改用專屬科目。','營收成長：年度營收缺值時以公開資訊觀測站年報補值。','K019：低負債公司減輕扣分，趨勢改用同業名次。','同業比較：採合併優先，符合條件的個體報表公司可納入比較。','估價：3 家重大事件公司不提供安全邊際與上下緣；新增獲利回復情境卡。']]];
+function hpVerRender(){var v=calcVer();if(!v)return;['hp-ver','hp-limits-ver'].forEach(function(id){var e=$(id);if(e)e.textContent=v;});
+  var i=-1;HP_VDIFF.forEach(function(r,k){if(r[0]===v)i=k;});
+  var n=$('hp-vnote'),d=$('hp-vdiff'),r=$('hp-vrerun');
+  if(n)n.textContent=i>0?'與前一版 '+HP_VDIFF[i-1][0]+' 的主要差異：':i===0?'':'與前一版的差異待補。';
+  if(d)d.innerHTML=i>0?HP_VDIFF[i][1].map(function(x){return '<li>'+esc(x)+'</li>';}).join(''):'';
+  if(r)r.textContent=v==='V3.0.29'?'':v==='V3.0.30'?'V3.0.30 評分規則相同，結果沿用。':i>1?v+' 已調整部分評分規則，尚未重跑回測。':v+' 是否沿用待確認。';}
+function bannerRender(){hpVerRender();$('h-banner').innerHTML='<span><b>正式計算版本 '+esc(calcVer()||'（版本未提供）')+'</b>：模型分數供篩選與分析參考，不是投資建議；模型效度持續驗證中，首頁排序不代表分析結論。</span><span>否決／複核徽章：'+esc(GATE_LABEL)+'，不改分數與名次。</span><span>'+(QT.on?(PAGES?(QT.live?'行情為 FinMind 盤中價（約 30 秒更新；'+esc(QT.live.hms||'—')+'；資料來源：FinMind）':QT.close?(QT.close.pending.L&&QT.close.pending.O?'行情為 ':'行情：'+(QT.close.pending.L?'上櫃':'上市')+'為每日收盤，'+(QT.close.pending.L?'上市':'上櫃')+'暫用 ')+esc(md(QT.close.day))+' FinMind 收盤快照（正式收盤待更新；資料來源：FinMind）':QT.intra?'行情為證交所盤中快照（約 10 分鐘延遲，非逐筆即時；'+esc(QT.intra.hm||'—')+'）':'行情為每日收盤價（非即時，收盤日 '+esc(md(QT.tdate))+(fmSrc()?'；資料來源：FinMind':'')+'）'):'成交價來源 FinMind（主機每 30 秒更新）'):'行情尚未接上')+'；'+(VAL.on?'安全邊際依'+(PAGES?(QT.live||QT.intra?'盤中價':'收盤價'):'即時股價')+'計算':'估價尚未提供')+'。</span><span>項目與代碼說明見工作列「說明」。</span>';}
 bannerRender();
 $('h-upd').textContent='行情：尚未接上';
 if(PAGES){$('w-store').textContent='自選存在這台瀏覽器；登入帳號（左側「帳號」）後各裝置同步';$('ns-store').textContent='設定存在這台瀏覽器；登入帳號後各裝置同步｜來源：Google／Bing 新聞（每 30 分鐘更新）';}

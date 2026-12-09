@@ -45,10 +45,10 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
     must(!/試算/.test(await all(p)), '首頁還有「試算」：' + (await all(p)).match(/.{0,20}試算.{0,20}/)?.[0])
     must(!/已完全驗證|驗證完成|已驗證完成/.test(await all(p)), '不得寫成已完全驗證'); await p.context().close()
   })
-  await check(`${label}：說明頁寫「正式計算版本」「模型分數」，保留效度驗證中與非投資建議，分數說明不再是「試算分數」`, async () => {
+  await check(`${label}：說明頁寫「正式計算版本」「模型分數」，保留效度驗證中（非投資建議改由首頁橫幅交代，CoKu 2026-12-09），分數說明不再是「試算分數」`, async () => {
     const p = await open('#/help', vp)
     const t = await all(p)
-    must(/目前分數為正式計算版本 V3\.0\.30 的模型分數/.test(t) && /模型效度持續驗證中/.test(t) && /供篩選與分析參考，不是投資建議/.test(t), '說明頁：' + t.slice(t.indexOf('模型限制'), t.indexOf('模型限制') + 160))
+    must(/目前分數為正式計算版本 V3\.0\.30 的模型分數/.test(t) && /模型效度持續驗證中/.test(t), '說明頁：' + t.slice(t.indexOf('模型限制'), t.indexOf('模型限制') + 160))
     must(!/試算/.test(t), '說明頁還有「試算」：' + t.match(/.{0,20}試算.{0,20}/)?.[0])
     must(!/尚未完全驗證/.test(t) || /持續驗證/.test(t), '效度描述'); await p.context().close()
   })

@@ -179,16 +179,17 @@
 <header class="ph"><h1>說明</h1><span class="sub">唯讀；評分項目取自交付資料的分數樹（名稱、分析目的、權重）</span><span class="grow"></span><label class="sr" for="hp-q">搜尋</label><input class="inp" id="hp-q" type="text" placeholder="搜尋 ID、英文或中文" style="width:220px"></header>
 <div class="tablewrap" style="padding:4px 16px 16px">
 <section class="limits" id="hp-limits" aria-labelledby="hp-limits-h">
-<h2 id="hp-limits-h" style="margin:12px 0 6px">模型限制與回測結果（規格 V3.0.30）</h2>
-<p>目前分數為正式計算版本 <span id="hp-ver">V3.0.30</span> 的模型分數，<b>模型效度持續驗證中</b>。分數供篩選與分析參考，不是投資建議。</p>
-<p>回測方式：在 4 個歷史時點用 V3.0.29 規則重算分數，觀察之後四季的財務變化，檢查「分數低的公司，之後是否較常出現 ROE 下滑、營收衰退、負債上升等情況」。回測不檢查股價報酬。</p>
-<p>評分規則與 V3.0.29 相同，回測結果沿用；V3.0.30 只調整估價的股價相依性。</p>
-<p>整體結果：11 個大項中，4 項通過、6 項待複核、1 項方向相反，未出現多數大項反向的情況。</p>
+<h2 id="hp-limits-h" style="margin:12px 0 6px">模型限制與回測結果（規格 <span id="hp-limits-ver">版本讀取中</span>）</h2>
+<p>目前分數為正式計算版本 <span id="hp-ver">版本讀取中</span> 的模型分數，<b>模型效度持續驗證中</b>。</p>
+<p id="hp-vnote"></p>
+<ul id="hp-vdiff"></ul>
+<p>完整回測版本：V3.0.29</p>
 <ul>
-<li><b>K012 短期競爭力指標（DY-S）：待複核。</b>分數低的公司之後營收衰退的比例仍較高（約 1.5 倍），方向正確，但未達通過標準。V3.0.29 前的版本回測為通過；差異來自資料來源補收與公司母體更新，不是評分公式或門檻改變。</li>
-<li><b>K010 營運品質指標（ROxx-Q）：方向相反。</b>分數高的公司，之後 ROE 相對同業變差的比例反而較高。使用這一項時請搭配其他資料判讀。</li>
+<li><b>K012 短期競爭力指標（DY-S）：待複核。</b>方向正確，但未達通過標準。</li>
+<li><b>K010 營運品質指標（ROxx-Q）：方向相反。</b>使用時請搭配其他資料判讀。</li>
 </ul>
-<p class="muted">「待複核」代表回測證據不足以確認，不代表分數錯誤；「通過」也只代表歷史上方向一致，不保證未來。</p>
+<p id="hp-vrerun"></p>
+<p class="muted">回測只看分數與之後四季的財務變化；「通過」只代表歷史方向一致，不保證未來。</p>
 </section>
 <h2 style="margin:20px 0 4px">評分項目</h2><div id="hp-tree"></div>
 <h2 style="margin:20px 0 8px">代碼說明</h2><div class="codes" id="hp-codes"></div>
