@@ -766,6 +766,11 @@ export function createKupeiClient(cfg: KupeiConfig) {
     /** 新聞：見上面的 news()（舊版 q 之間 OR；kind: 'industry'／'stock' 是精準查詢） */
     news,
 
+    async reportPdf(code: string, period: string, rev: number): Promise<Blob> {
+      const s = requireSession()
+      return get<Blob>(`/api/reports/${encodeURIComponent(code)}/${encodeURIComponent(period)}/${rev}/pdf`, { cache: 'no-store', token: s.token, blob: true })
+    },
+
     /**
      * 新聞來源清單。預設 3 個（後端會抓的 Google 新聞、Bing 新聞、科技新報）；{ all: true } 回完整 14 個
      * （另含只列入口、不擷取的媒體，看 accessMode 分辨；其中「工商時報」「經濟日報」也是新聞結果常見的媒體名稱，別當成聚合器）

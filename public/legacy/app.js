@@ -1727,7 +1727,26 @@ rRender=function(id){
       $('r-sub').textContent=p+'｜第 '+rev+' 版｜'+(d.publication.evidence_status==='PARTIAL'?'資料不完整（PARTIAL）｜':'')+'產生 '+tpTime(d.publication.generated_at);
       $('r-body').innerHTML=pubHtml(d);
       $('r-toc').innerHTML=d.sections.map(function(s){return '<a href="#" data-rtoc="rh-'+esc(s.id)+'">'+esc(s.title)+'</a>';}).join('')+'<a href="#" data-rtoc="rh-news">相關新聞摘要</a>';
-      var ne=$('r-news');if(ne)ne.innerHTML=pubNewsHtml(id);
+      var lineage=d.lineage||{},pdf=lineage.pdf||{},snapshot=lineage.news;
+      if(pdf.downloadable===true&&pdf.sha256===d.publication.pdf_sha256){
+        var download=document.createElement('button');download.textContent='下載 PDF';
+        download.onclick=async function(){
+          download.disabled=true;
+          try{
+            var result=await window.KupeiReportPdf(id,p,Number(rev));
+            if(!result.ok)throw new Error('PDF 下載失敗');
+            var hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await result.data.arrayBuffer()))).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+            if(hash!==d.publication.pdf_sha256)throw new Error('PDF 雜湊不符');
+            var url=URL.createObjectURL(result.data),a=document.createElement('a');a.href=url;a.download=pdf.name||id+'_'+p+'.pdf';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+          }catch(error){alert(error.message);}finally{download.disabled=false;}
+        };
+        $('r-body').prepend(download);
+      }
+      var ne=$('r-news');
+      if(ne){
+        var items=snapshot&&Array.isArray(snapshot.items)?snapshot.items:[];
+        ne.innerHTML='<div class="sub">發布時的新聞快照</div>'+(items.length?items.map(function(n){return '<p><a href="'+esc(safeUrl(n.url))+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a><br>'+esc(n.source)+'｜'+esc(n.publishedAt)+(n.summary?'<br>'+esc(n.summary):'')+'</p>';}).join(''):'<span class="placeholder">'+(snapshot?'本版新聞快照沒有可納入的項目。':'本版未提供新聞快照。')+'</span>');
+      }
       return;
     }
     var ruleRep=/規則式/.test(d.title||'')||/REPORT_RULE_V\d/.test(d.summary||'');

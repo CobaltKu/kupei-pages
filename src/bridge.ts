@@ -1017,7 +1017,7 @@ async function reportOne(code: string, period: string, rev: string): Promise<Rep
   const pub = parsePublication(code, period, rev, text)
   if (pub) {
     if ('error' in pub) return ok({ ...r, summary: '', publication_error: pub.error, pointer: { published_at: r.published_at }, meta: null })
-    return ok({ ...r, summary: '', ...pub, pointer: { published_at: r.published_at }, meta: null })
+    return ok({ ...r, summary: '', ...pub, lineage: d.lineage ?? null, pointer: { published_at: r.published_at }, meta: null })
   }
   return ok({ ...r, summary: text, pointer: { published_at: r.published_at }, meta: null })
 }
@@ -1920,6 +1920,7 @@ async function startApp() {
   document.documentElement.classList.remove('kp-locked')
   ;(window as any).KupeiAPI = api
   ;(window as any).KupeiInputs = inputs
+  ;(window as any).KupeiReportPdf = (code: string, period: string, rev: number) => inputReply(() => client.reportPdf(code, period, rev))
   ;(window as any).KupeiSchedules = schedules
   // 先把雲端資料合併進本機（最多等 4 秒），UI 才讀 localStorage
   if (canSync()) {
