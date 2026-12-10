@@ -1202,105 +1202,31 @@ document.addEventListener('click',function(e){
   if(t.dataset.calnav){CAL.m+=+t.dataset.calnav;if(CAL.m<0){CAL.m=11;CAL.y--;}if(CAL.m>11){CAL.m=0;CAL.y++;}rsRender();return;}
   var s=rsGet(RP.id),tm=s.time?s.time.slice(11,16):'08:00';s.time=t.dataset.calpick===(s.time||'').slice(0,10)?'':t.dataset.calpick+'T'+tm;saveRS();rsRender();
 });
-/* Pages 報告排程（REPORT-01）：用目前的報告設定建立，後端存成排程，到期後約在下一次檢查時排入請求（不是準點）；建立後不能改，要改就刪掉重建 */
-var SCH_FREQ={once:'一次',daily:'每天',weekly:'每週'},SCH_PER={PREVIOUS_QUARTER:'上一季',CURRENT_QUARTER:'當季'},WK='日一二三四五六';
-var SCH={who:null,loading:false,list:null,err:null,busy:false};
-function schErr(r){
-  var c=r&&r.data&&r.data.error_code;
-  if(!r||!r.status)return '連線中斷，請稍後再試。';
-  if(r.status===401)return '登入已過期，請重新登入。';
-  if(r.status===429)return '請求太頻繁，請稍後再試。';
-  if(c==='QUOTA_EXCEEDED')return '排程已達上限（每人最多 20 個），請先刪除不需要的排程。';
-  if(c==='BAD_REQUEST')return '排程格式不合法（一次排程的日期時間要在現在之後、366 天內；關鍵字 2～10 個；參考檔必須是自己上傳且未刪除的檔案）。';
-  if(r.status===404)return '找不到這個排程（可能已被刪除）。';
-  return '操作失敗（'+r.status+'）。';
-}
-function schLoad(force){
-  var A=window.KupeiAuth,who=A&&A.loggedIn&&A.loggedIn()&&A.session&&A.session()?A.session().username:'';
-  if(SCH.who!==who){SCH={who:who,loading:false,list:null,err:null,busy:false};force=true;}
-  if(!who||!window.KupeiSchedules)return SCH;
-  if((force||!SCH.list&&!SCH.err)&&!SCH.loading){
-    SCH.loading=true;var me=SCH;
-    window.KupeiSchedules.list().then(function(r){if(SCH!==me)return;me.loading=false;if(r.ok){me.list=r.data||[];me.err=null;}else me.err=r;if(curPage==='report-settings')rsRender();},function(){if(SCH!==me)return;me.loading=false;me.err={status:0};if(curPage==='report-settings')rsRender();});
-  }
-  return SCH;
-}
-function schText(x){
-  var w=x.frequency==='weekly'&&x.weekday!=null?'週'+WK.charAt(x.weekday)+' ':'';
-  return (x.frequency==='once'&&x.date?esc(x.date.replace(/-/g,'/'))+' ':(SCH_FREQ[x.frequency]||esc(x.frequency))+' '+w)+esc(x.time)+'（台灣時間）｜'+esc(SCH_PER[x.period]||x.period);
-}
-function schedPages(s,sd,st,topt){
-  var A=window.KupeiAuth,login=!!(A&&A.loggedIn&&A.loggedIn()),sc=schLoad(false),once=s.freq==='once',tm=s.tm||'09:00',t2='';
-  for(var h2=0;h2<24;h2++)for(var m2=0;m2<60;m2+=30){var v2=String(h2).padStart(2,'0')+':'+(m2?'30':'00');t2+='<option value="'+v2+'"'+(v2===tm?' selected':'')+'>'+v2+'</option>';}
-  var h='<div class="field" id="rs-sched"><span class="k" style="font-size:12px;color:var(--muted)">報告排程（選填；時間為台灣時間，到期後<b>約在</b>後端下一次檢查時排入請求，不是準點；後端平日 09:00–13:50 約每 10 分鐘、每天 10:00 另檢查一次）</span>';
-  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="sr" for="rs-per">報告期別</label><select class="inp" id="rs-per"><option value="PREVIOUS_QUARTER"'+(s.per==='PREVIOUS_QUARTER'?' selected':'')+'>上一季</option><option value="CURRENT_QUARTER"'+(s.per==='CURRENT_QUARTER'?' selected':'')+'>當季</option></select>'+
-    '<label class="sr" for="rs-freq">頻率</label><select class="inp" id="rs-freq"><option value="once"'+(once?' selected':'')+'>一次</option><option value="daily"'+(s.freq==='daily'?' selected':'')+'>每天</option><option value="weekly"'+(s.freq==='weekly'?' selected':'')+'>每週</option></select>';
-  if(s.freq==='weekly')h+='<label class="sr" for="rs-wd">星期</label><select class="inp" id="rs-wd">'+[1,2,3,4,5,6,0].map(function(d){return '<option value="'+d+'"'+(s.wd===d?' selected':'')+'>週'+WK.charAt(d)+'</option>';}).join('')+'</select>';
-  if(!once)h+='<label class="sr" for="rs-tm2">時間</label><select class="inp" id="rs-tm2">'+t2+'</select>';
-  h+='</div>';
-  if(once)h+='<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">'+calHtml(sd)+'<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;color:var(--text2)">'+(sd?'已選 '+esc(sd.replace(/-/g,'/'))+'（週'+WK.charAt(new Date(sd+'T00:00').getDay())+'）':'尚未選日期')+'</span><label class="sr" for="rs-tm">時間</label><select class="inp" id="rs-tm"'+(sd?'':' disabled')+'>'+topt+'</select>'+(s.time?'<button class="btn sm" data-rsclear="1" style="align-self:flex-start">清除日期</button>':'')+'</div></div>';
-  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-schadd="1"'+(sc.busy?' disabled':'')+'>'+(sc.busy?'建立中…':login?'建立排程':'建立排程（需登入）')+'</button><span class="sub">用目前的報告設定建立；建立後不能修改，要改請刪除再建。移出自選不會自動暫停排程，請自行刪除。</span></div>';
-  var L='';
-  if(!login)L='<div class="placeholder">登入帳號後可建立與管理排程。</div>';
-  else if(sc.loading&&!sc.list)L='<div class="placeholder">排程載入中…</div>';
-  else if(sc.err)L='<div class="placeholder">'+esc(schErr(sc.err))+' <button class="btn sm" data-schretry="1">重試</button></div>';
-  else{var mine=(sc.list||[]).filter(function(x){return x.code===RP.id;});
-    L=mine.length?mine.map(function(x){
-      var kws=x.settings?x.settings.keywords.length+' 個關鍵字':'沿用預設';
-      return '<div class="sch-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:4px 0"><span>'+schText(x)+'</span><span class="grow"></span><span class="sub">'+kws+'｜'+(x.next_due_at?'下次約 '+esc(tpTime(x.next_due_at))+' 之後排入':'不會再到期')+(x.last_due_at?'｜最近到期 '+esc(tpTime(x.last_due_at))+(x.last_request_id?'（已建立請求 #'+esc(x.last_request_id)+'）':'（當次未建立請求：排隊已滿、同設定已在排隊或參考檔已刪除）'):'')+'</span><button class="btn sm" data-schdel="'+esc(x.id)+'" aria-label="刪除排程">刪除</button></div>';
-    }).join(''):'<div class="placeholder">這家公司尚無排程。</div>';}
-  return h+'<div id="rs-schlist">'+L+'</div></div>';
-}
-function schBind(s){
-  var map={'rs-per':function(v){s.per=v==='CURRENT_QUARTER'?'CURRENT_QUARTER':'PREVIOUS_QUARTER';},'rs-freq':function(v){s.freq=['once','daily','weekly'].indexOf(v)>=0?v:'once';},'rs-wd':function(v){s.wd=+v;},'rs-tm2':function(v){s.tm=v;}};
-  Object.keys(map).forEach(function(k){var e=$(k);if(e)e.addEventListener('change',function(){map[k](this.value);saveRS();rsRender();});});
-}
-function schAdd(){
-  var A=window.KupeiAuth,id=RP.id,s=rsGet(id);
-  if(!A||!A.loggedIn||!A.loggedIn()){toast('建立排程需要登入帳號');if(A&&A.openLogin)A.openLogin();return;}
-  if(s.kw.length<2){toast('報告關鍵字至少要 2 個');return;}
-  var inp={code:id,period:s.per,frequency:s.freq,settings:repSettings(id)};
-  if(s.freq==='once'){if(!s.time){toast('請先選擇排程日期');return;}inp.date=s.time.slice(0,10);inp.time=s.time.slice(11,16);}
-  else{inp.time=s.tm||'09:00';if(s.freq==='weekly')inp.weekday=s.wd;}
-  var sc=schLoad(false);if(sc.busy)return;sc.busy=true;rsRender();
-  window.KupeiSchedules.create(inp).then(function(r){
-    sc.busy=false;
-    if(r.ok)toast('已建立排程：'+(r.data&&r.data.next_due_at?'下次約 '+tpTime(r.data.next_due_at)+' 之後排入':'已建立'));
-    else{toast('建立失敗：'+schErr(r));if(r.status===401&&A.openLogin)A.openLogin();}
-    schLoad(true);
-  },function(){sc.busy=false;toast('建立結果不明（連線中斷），已重新查詢');schLoad(true);});
-}
-function schDel(sid){
-  var x=((SCH.list)||[]).filter(function(q){return String(q.id)===String(sid);})[0];if(!x)return;
-  if(!window.confirm('刪除排程「'+(x.frequency==='once'&&x.date?x.date.replace(/-/g,'/')+' ':(SCH_FREQ[x.frequency]||'')+' ')+x.time+'」？已建立的請求不受影響。'))return;
-  window.KupeiSchedules.remove(x.id).then(function(r){if(r.ok)toast('已刪除排程');else toast('刪除失敗：'+schErr(r));schLoad(true);},function(){toast('刪除結果不明（連線中斷），已重新查詢');schLoad(true);});
-}
-/* 產生請求與排程共用的設定快照（只含自己上傳、仍存在的參考檔） */
+/* Pages 報告排程已移除（2026-12-10 CoKu 核定）：只保留手動「產生報告」；後端排程由 Codex 另請 Adem 停用 */
+/* 產生請求的設定快照（只含自己上傳、仍存在的參考檔） */
 function repSettings(id){
   var s=rsGet(id),have=PIN[id]&&PIN[id].list?PIN[id].list.map(function(f){return f.id;}):null;
   return {keywords:s.kw.slice(0,10),includeNews:!!s.news,focusMajors:s.focus.slice(0,12),comparePrevious:!!s.cmp,inputIds:s.inputs.filter(function(x){return !have||have.indexOf(x)>=0;}).slice(0,20)};
 }
 function rsRender(){
   var ids=watchIds();if(ids.indexOf(RP.id)<0)RP.id=ids[0]||null;
-  $('rs-list').innerHTML=ids.map(function(id){var s=rsGet(id);return '<button class="'+(id===RP.id?'on':'')+'" data-rspick="'+esc(id)+'"><span>'+esc(id)+' '+esc(BYID[id].name)+'</span><span style="color:var(--faint);font-size:11px">'+(PAGES?(SCH.list?(SCH.list.filter(function(x){return x.code===id;}).length?'排程 '+SCH.list.filter(function(x){return x.code===id;}).length+' 個':'手動'):''):s.time?'排程 '+esc(s.time.slice(5).replace('-','/').replace('T',' ')):'手動')+'</span></button>';}).join('')||'<div class="placeholder">自選群組目前沒有公司。</div>';
+  $('rs-list').innerHTML=ids.map(function(id){var s=rsGet(id);return '<button class="'+(id===RP.id?'on':'')+'" data-rspick="'+esc(id)+'"><span>'+esc(id)+' '+esc(BYID[id].name)+'</span><span style="color:var(--faint);font-size:11px">'+(PAGES?esc(BYID[id].period||''):s.time?'排程 '+esc(s.time.slice(5).replace('-','/').replace('T',' ')):'手動')+'</span></button>';}).join('')||'<div class="placeholder">自選群組目前沒有公司。</div>';
   if(!RP.id){$('rs-panel').innerHTML='<div class="placeholder">請先把公司加入自選群組。</div>';return;}
   var s=rsGet(RP.id),r=BYID[RP.id];
   var h='<div style="display:flex;align-items:center;gap:10px"><h2>'+esc(r.id)+' '+esc(r.name)+'</h2><span class="grow"></span><span id="rs-genbox"><button class="btn primary" disabled title="報告流程契約交付後開放">產生報告（尚未開放）</button></span></div><div class="sub" id="rs-reqstate"></div>';
   if(PAGES)h+='<div class="placeholder">報告為規則式整理（不是 AI 撰寫）。按「產生報告」時，下方的關鍵字、納入新聞、與上一期比較、重點大項與勾選的參考檔會鎖成快照一起送出；之後再改設定不影響已送出的請求。</div>';
-  h+='<div class="field"><label class="k">'+(PAGES?'報告關鍵字（2～10 個，預設帶入個股新聞關鍵字）':'報告關鍵字（最多 10 個，預設帶入個股新聞關鍵字；產業背景每份最多收 10 則）')+'</label>'+chipBox(s.kw,'kw','r'+RP.id,10,'輸入後按 Enter')+(PAGES&&s.kw.length<2?'<span class="ev" role="status" style="font-size:12px">報告關鍵字至少要 2 個，目前不能產生報告或建立排程。</span>':'')+'</div>';
+  h+='<div class="field"><label class="k">'+(PAGES?'報告關鍵字（2～10 個，預設帶入個股新聞關鍵字）':'報告關鍵字（最多 10 個，預設帶入個股新聞關鍵字；產業背景每份最多收 10 則）')+'</label>'+chipBox(s.kw,'kw','r'+RP.id,10,'輸入後按 Enter')+(PAGES&&s.kw.length<2?'<span class="ev" role="status" style="font-size:12px">報告關鍵字至少要 2 個，目前不能產生報告。</span>':'')+'</div>';
   var sd=s.time?s.time.slice(0,10):'',st=s.time?s.time.slice(11,16):'08:00',topt='';
   for(var hh2=0;hh2<24;hh2++)for(var mm=0;mm<60;mm+=30){var tv=String(hh2).padStart(2,'0')+':'+(mm?'30':'00');topt+='<option value="'+tv+'"'+(tv===st?' selected':'')+'>'+tv+'</option>';}
-  if(PAGES)h+=schedPages(s,sd,st,topt);
   if(!PAGES)h+='<div class="field"><span class="k" style="font-size:12px;color:var(--muted)">排程時間（選填；不設定則只能手動產生）</span><div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">'+calHtml(sd)+
     '<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;color:var(--text2)">'+(sd?'已選 '+esc(sd.replace(/-/g,'/'))+'（'+'日一二三四五六'.charAt(new Date(sd+'T00:00').getDay())+'）':'尚未選日期')+'</span><label class="sr" for="rs-tm">時間</label><select class="inp" id="rs-tm"'+(sd?'':' disabled')+'>'+topt+'</select>'+(s.time?'<button class="btn sm" data-rsclear="1" style="align-self:flex-start">清除排程</button>':'')+'</div></div>'+(s.status?'<div class="sub">排程狀態：'+esc({SCHEDULED:'已排程',PAUSED:'暫停（已移出自選）',EXPIRED:'已過期，未補跑',CANCELLED:'已取消',DONE:'已完成',FAILED:'失敗'}[s.status]||s.status)+'</div>':'')+'</div>';
   h+='<div class="field"><label class="chk"><input type="checkbox" id="rs-news"'+(s.news?' checked':'')+'>納入個股新聞</label><label class="chk"><input type="checkbox" id="rs-cmp"'+(s.cmp?' checked':'')+'>與上一期比較</label></div>';
   h+='<div class="field"><span class="k" style="font-size:12px;color:var(--muted)">重點大項（選填，報告會優先解讀）</span><div class="srcgrid">'+MAJ.map(function(l,k){return '<label class="chk"><input type="checkbox" data-focus="'+esc(MJ[k].id)+'"'+(s.focus.indexOf(MJ[k].id)>=0?' checked':'')+'>'+esc(l)+'</label>';}).join('')+'</div></div>';
   h+='<div class="field" id="rs-infield"><span class="k" style="font-size:12px;color:var(--muted)">參考資料</span><div id="rs-inputs"><div class="placeholder">上傳、列檔與移除端點交付後開放。</div><button class="btn sm" style="align-self:flex-start" disabled>加入檔案（尚未開放）</button></div></div>';
   h+='<div class="field"><span class="k" style="font-size:12px;color:var(--muted)">歷次報告</span><div id="rs-history"><div class="placeholder">尚無報告。</div></div></div>';
-  h+='<div class="placeholder">'+(PAGES?'新的分析期別完成或加入參考資料時，不會自動產生報告；只有你按「產生報告」或排程到期才會排入請求。移出自選不會自動刪除排程，請在上方自行刪除。':'新的分析期別完成或加入參考資料時，只會提示「有新資料，是否重新產生」，不會自動產生。移出自選時暫停排程、保留報告與設定；再次加入時恢復，不補跑過期排程。')+'</div>';
+  h+='<div class="placeholder">'+(PAGES?'新的分析期別完成或加入參考資料時，不會自動產生報告；只有你按「產生報告」才會排入請求。':'新的分析期別完成或加入參考資料時，只會提示「有新資料，是否重新產生」，不會自動產生。移出自選時暫停排程、保留報告與設定；再次加入時恢復，不補跑過期排程。')+'</div>';
   $('rs-panel').innerHTML=h;
   if($('rs-tm'))$('rs-tm').addEventListener('change',function(){if(s.time){s.time=s.time.slice(0,10)+'T'+this.value;saveRS();rsRender();}});
-  if(PAGES)schBind(s);
   $('rs-news').addEventListener('change',function(){s.news=this.checked;saveRS();});
   $('rs-cmp').addEventListener('change',function(){s.cmp=this.checked;saveRS();});
   document.querySelectorAll('[data-focus]').forEach(function(c){c.addEventListener('change',function(){var f=c.dataset.focus,i=s.focus.indexOf(f);if(c.checked&&i<0)s.focus.push(f);if(!c.checked&&i>=0)s.focus.splice(i,1);saveRS();});});
@@ -1911,12 +1837,9 @@ function upload(id,file){
     },function(){toast('上傳結果不明（連線中斷），已重新查詢');inRefresh(id);});
 }
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-repgen],[data-inrm],[data-inadd],[data-pin-add],[data-pin-dl],[data-pin-rm],[data-pin-retry],[data-schadd],[data-schdel],[data-schretry]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-repgen],[data-inrm],[data-inadd],[data-pin-add],[data-pin-dl],[data-pin-rm],[data-pin-retry]');if(!t)return;var d=t.dataset;
   if(PAGES){
     var pid=RP.id;if(!pid)return;
-    if(d.schadd!==undefined){schAdd();return;}
-    if(d.schdel!==undefined){schDel(d.schdel);return;}
-    if(d.schretry!==undefined){schLoad(true);return;}
     if(d.pinAdd!==undefined){var pf=$('rs-file');pinUpload(d.pinAdd,pf&&pf.files[0]);return;}
     if(d.pinDl!==undefined){pinDownload(pid,d.pinDl);return;}
     if(d.pinRm!==undefined){pinRemove(pid,d.pinRm);return;}

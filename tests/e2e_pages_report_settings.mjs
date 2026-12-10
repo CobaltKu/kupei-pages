@@ -1,6 +1,6 @@
 // C-10（REPORT-01，2026-10-30 後端上線）：報告設定的前端串接。
-// 產生報告帶設定快照（keywords、includeNews、focusMajors、comparePrevious、inputIds）；勾選參考檔；排程（once／daily／weekly）建立、列出、刪除，
-// 畫面寫「約在設定時間之後排入」不是準點；請求清單顯示版次與觸發方式；關鍵字不足 2 個不能產生或建立排程；報告內容仍是安全純文字。
+// 產生報告帶設定快照（keywords、includeNews、focusMajors、comparePrevious、inputIds）；勾選參考檔；
+// 2026-12-10 CoKu 核定移除報告排程，只保留手動產生：畫面不得有排程區塊或呼叫排程 API；請求清單仍顯示版次與觸發方式（舊排程請求可追溯）；關鍵字不足 2 個不能產生；報告內容仍是安全純文字。
 // 後端 /api/reports/* 全用假的回應，評分與行情用 fixture；不建立帳號。測試檔要和 _kupei_test.mjs 放同一個資料夾執行。
 // BASE=http://127.0.0.1:5173/ KP_FIXTURE=<repo>/tests/fixtures/kupei-data.json node e2e_pages_report_settings.mjs
 import { chromium } from 'playwright'
@@ -12,7 +12,7 @@ const results = [], errs = []
 const check = async (name, fn) => { try { const n = await fn(); results.push(['PASS', name, n || '']) } catch (e) { results.push(['FAIL', name, e.message.split('\n')[0]]) } }
 const must = (c, m) => { if (!c) throw new Error(m) }
 
-const M = { posts: [], schedPosts: [], schedDeletes: [], schedules: [], requests: [], inputs: [], schedStatus: 0, schedError: '', reqStatus: 0, reqError: '' }
+const M = { posts: [], schedGets: 0, schedPosts: [], schedDeletes: [], schedules: [], requests: [], inputs: [], schedStatus: 0, schedError: '', reqStatus: 0, reqError: '' }
 let nextId = 100
 async function mockReports(route) {
   const r = route.request(), u = new URL(r.url()), path = u.pathname, m = r.method()
@@ -20,7 +20,7 @@ async function mockReports(route) {
   const json = (status, body) => route.fulfill({ status, headers: CORS, body: JSON.stringify(body) })
   const err = (status, code) => json(status, { error: { code, message: 'x', details: null } })
   if (path === '/api/reports/schedules') {
-    if (m === 'GET') return json(200, { schedules: M.schedules })
+    if (m === 'GET') { M.schedGets++; return json(200, { schedules: M.schedules }) }
     const body = JSON.parse(r.postData() || '{}'); M.schedPosts.push(body)
     if (M.schedStatus) return err(M.schedStatus, M.schedError)
     const s = { id: ++nextId, code: body.code, period: body.period, frequency: body.frequency, time: body.time, weekday: body.weekday ?? null, date: body.date ?? null,
@@ -63,10 +63,10 @@ async function open(vp = { width: 1280, height: 900 }, rs = {}) {
   p.on('pageerror', (e) => errs.push('JS 錯誤：' + e.message))
   p.on('dialog', (d) => d.accept())
   await p.goto(BASE + '#/report-settings')
-  await p.waitForSelector('#rs-panel #rs-sched', { timeout: 40000 }); await p.waitForTimeout(1200)
+  await p.waitForSelector('#rs-panel [data-repgen]', { timeout: 40000 }); await p.waitForTimeout(1200)
   return p
 }
-const reset = (o = {}) => { M.posts.length = 0; M.schedPosts.length = 0; M.schedDeletes.length = 0; M.schedules = []; M.requests = []; M.inputs = FILES; M.schedStatus = 0; M.schedError = ''; M.reqStatus = 0; M.reqError = ''; Object.assign(M, o) }
+const reset = (o = {}) => { M.posts.length = 0; M.schedGets = 0; M.schedPosts.length = 0; M.schedDeletes.length = 0; M.schedules = []; M.requests = []; M.inputs = FILES; M.schedStatus = 0; M.schedError = ''; M.reqStatus = 0; M.reqError = ''; Object.assign(M, o) }
 const text = (p, sel) => p.evaluate((s) => document.querySelector(s)?.innerText || '', sel)
 const toast = (p) => p.innerText('#toast-msg').catch(() => '')
 
@@ -85,42 +85,26 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
     await p.click('[data-repgen]'); await p.waitForTimeout(800)
     const st = M.posts[0].settings; must(st.focusMajors.length === 1 && st.inputIds.join() === 'f2' && st.includeNews === true && st.comparePrevious === true, '設定：' + JSON.stringify(st)); await p.context().close()
   })
-  await check(`${label}：關鍵字不足 2 個 → 產生報告與建立排程都不能送，畫面提示`, async () => {
+  await check(`${label}：關鍵字不足 2 個 → 產生報告不能送，畫面提示`, async () => {
     reset(); const p = await open(vp, { 2330: { kw: ['法說會'], time: '', news: true, focus: [], cmp: true, inputs: [] } })
     must(await p.isDisabled('[data-repgen]'), '產生報告按鈕應停用')
     must(/至少要 2 個/.test(await text(p, '#rs-panel')), '提示：' + (await text(p, '#rs-panel')).slice(0, 200))
-    await p.click('[data-schadd]'); await p.waitForTimeout(400)
-    must(M.schedPosts.length === 0 && /至少要 2 個/.test(await toast(p)), '不該送排程：' + JSON.stringify(M.schedPosts)); await p.context().close()
+    must(!/建立排程/.test(await text(p, '#rs-panel')), '提示不該再提排程'); await p.context().close()
   })
-  await check(`${label}：排程每週一 09:30 → POST 排程帶設定快照；列表顯示「下次約…之後排入」；刪除後消失`, async () => {
-    reset(); const p = await open(vp, { 2330: { kw: ['台積電', '2330'], time: '', news: true, focus: [], cmp: true, inputs: ['f2'], freq: 'weekly', wd: 1, tm: '09:30', per: 'PREVIOUS_QUARTER' } })
-    await p.click('[data-schadd]'); await p.waitForTimeout(1000)
-    must(M.schedPosts.length === 1, '排程 POST 次數 ' + M.schedPosts.length)
-    const b0 = M.schedPosts[0]; must(b0.code === '2330' && b0.frequency === 'weekly' && b0.weekday === 1 && b0.time === '09:30' && b0.period === 'PREVIOUS_QUARTER' && !b0.date && b0.settings.keywords.join() === '台積電,2330' && b0.settings.inputIds.join() === 'f2', '本文：' + JSON.stringify(b0))
-    const t = await text(p, '#rs-schlist'); must(/每週 週一 09:30（台灣時間）｜上一季/.test(t) && /下次約/.test(t) && /之後排入/.test(t), '列表：' + t.slice(0, 200))
-    must(/不是準點/.test(await text(p, '#rs-sched')), '要寫明不是準點')
-    await p.click('[data-schdel]'); await p.waitForTimeout(900)
-    must(M.schedDeletes.length === 1 && /尚無排程/.test(await text(p, '#rs-schlist')), '刪除：' + JSON.stringify(M.schedDeletes) + (await text(p, '#rs-schlist')).slice(0, 80)); await p.context().close()
+  await check(`${label}：請求 400 顯示可讀訊息`, async () => {
+    reset({ reqStatus: 400, reqError: 'BAD_REQUEST' }); const p = await open(vp, { 2330: { kw: ['台積電', '2330'], time: '', news: true, focus: [], cmp: true, inputs: [] } })
+    await p.click('[data-repgen]'); await p.waitForTimeout(800); must(/報告設定不合法/.test(await toast(p)), '請求 400：' + await toast(p)); await p.context().close()
   })
-  await check(`${label}：排程「一次」要先選日期；選日期後 POST date＋time，不帶 weekday；每天只帶 time`, async () => {
-    reset(); let p = await open(vp, { 2330: { kw: ['台積電', '2330'], time: '', news: true, focus: [], cmp: true, inputs: [], freq: 'once' } })
-    await p.click('[data-schadd]'); await p.waitForTimeout(300)
-    must(M.schedPosts.length === 0 && /請先選擇排程日期/.test(await toast(p)), '沒選日期不該送：' + JSON.stringify(M.schedPosts))
-    const day = await p.$$('[data-calpick]:not([disabled])'); await day[day.length - 1].click(); await p.waitForTimeout(200)
-    await p.click('[data-schadd]'); await p.waitForTimeout(800)
-    const o = M.schedPosts[0]; must(o && o.frequency === 'once' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && o.time === '08:00' && o.weekday === undefined, '一次：' + JSON.stringify(o))
-    await p.context().close()
-    reset(); p = await open(vp, { 2330: { kw: ['台積電', '2330'], time: '', news: true, focus: [], cmp: true, inputs: [], freq: 'daily', tm: '10:00', per: 'CURRENT_QUARTER' } })
-    await p.click('[data-schadd]'); await p.waitForTimeout(800)
-    const d = M.schedPosts[0]; must(d && d.frequency === 'daily' && d.time === '10:00' && d.period === 'CURRENT_QUARTER' && d.weekday === undefined && d.date === undefined, '每天：' + JSON.stringify(d)); await p.context().close()
+  await check(`${label}：報告排程已移除（2026-12-10 CoKu）：無排程區塊、不讀排程 API、左側清單顯示分析期別`, async () => {
+    reset(); let schedCalls = 0; const p = await open(vp, { 2330: { kw: ['台積電', '2330'], time: '', news: true, focus: [], cmp: true, inputs: [] } })
+    p.on('request', (r) => { if (/\/api\/reports\/schedules/.test(r.url())) schedCalls++ })
+    await p.click('[data-rspick="2330"]'); await p.waitForTimeout(600)
+    must(!(await p.$('#rs-sched')) && !(await p.$('[data-schadd]')), '不該有排程區塊')
+    const t = await text(p, '#pg-report-settings'); must(!/排程/.test(t), '畫面不該出現「排程」：' + (t.match(/.{0,30}排程.{0,30}/) || [''])[0])
+    must(/\d{4}Q[1-4]/.test(await text(p, '#rs-list')), '左側應顯示分析期別：' + (await text(p, '#rs-list')).slice(0, 80))
+    must(schedCalls === 0 && M.schedGets === 0 && M.schedPosts.length === 0 && M.schedDeletes.length === 0, '不該呼叫排程 API（含初次載入）：' + JSON.stringify({ reads: M.schedGets, later: schedCalls })); await p.context().close()
   })
-  await check(`${label}：排程錯誤（QUOTA_EXCEEDED、BAD_REQUEST）顯示可讀訊息；請求 403／400 也有訊息`, async () => {
-    reset({ schedStatus: 403, schedError: 'QUOTA_EXCEEDED' }); const p = await open(vp, { 2330: { kw: ['台積電', '2330'], time: '', news: true, focus: [], cmp: true, inputs: [], freq: 'daily' } })
-    await p.click('[data-schadd]'); await p.waitForTimeout(800); must(/最多 20 個/.test(await toast(p)), '排程上限：' + await toast(p))
-    M.schedStatus = 400; M.schedError = 'BAD_REQUEST'; await p.click('[data-schadd]'); await p.waitForTimeout(800); must(/排程格式不合法/.test(await toast(p)), '排程 400：' + await toast(p))
-    M.reqStatus = 400; M.reqError = 'BAD_REQUEST'; await p.click('[data-repgen]'); await p.waitForTimeout(800); must(/報告設定不合法/.test(await toast(p)), '請求 400：' + await toast(p)); await p.context().close()
-  })
-  await check(`${label}：請求清單顯示版次、手動／排程與關鍵字數；不是準點與規則式說明都在`, async () => {
+  await check(`${label}：請求清單顯示版次、手動／排程（舊紀錄）與關鍵字數`, async () => {
     reset({ requests: [
       { id: 7, period: '2026Q2', trigger: 'SCHEDULED', status: 'DONE', createdAt: '2026-10-31T02:00:00Z', updatedAt: '2026-10-31T02:30:00Z', message: null, rev: 3, scheduleId: 5, run: 'r', settings: { keywords: ['a', 'b', 'c'], includeNews: true, focusMajors: [], comparePrevious: true, inputIds: ['f1'] } },
       { id: 6, period: '2026Q2', trigger: 'MANUAL', status: 'FAILED', createdAt: '2026-10-30T02:00:00Z', updatedAt: '2026-10-30T02:30:00Z', message: 'REPORT_CONTRACT_INCOMPLETE', rev: null, scheduleId: null, run: null, settings: null },
