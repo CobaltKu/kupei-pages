@@ -900,7 +900,34 @@ function adaptReportItem(r: any): Json | null {
     published_at: isoOrNull(r.generatedAt), url: httpsUrl(r.url),
     files: (Array.isArray(r.files) ? r.files : []).slice(0, 50).filter((f: any) => isObj(f) && typeof f.name === 'string')
       .map((f: any) => ({ name: str(f.name, 200), url: httpsUrl(f.url) })),
+    tracking: pickTracking(r.tracking),
   }
+}
+/* ---- 報告追蹤狀態（REPORT-04，Adem 2026-12-12 部署）----
+ * 欄位不存在或 null＝後端沒有紀錄：回 null，UI 不聲稱任何追蹤狀態（不可當 ACTIVE）。
+ * 有欄位但格式不符：回 { state: 'INVALID' }，UI 顯示「追蹤狀態無法確認」，不猜日期、不刪原內容。 */
+const TRACK_ST = ['ACTIVE', 'PAUSED']
+const TRACK_DAY = /^\d{4}-\d{2}-\d{2}$/
+function pickTracking(x: any): Json | null {
+  if (x === undefined || x === null) return null
+  const bad = { state: 'INVALID' }
+  if (!isObj(x) || !TRACK_ST.includes(x.state) || !isObj(x.display)) return bad
+  const v = typeof x.reportVersion === 'number' && Number.isFinite(x.reportVersion) ? String(x.reportVersion) : x.reportVersion
+  if (typeof v !== 'string' || !v.trim()) return bad
+  const d = x.display
+  for (const k of ['evidenceDate', 'priceDate', 'valuationDate']) if (typeof d[k] !== 'string' || !TRACK_DAY.test(d[k])) return bad
+  for (const k of ['financialPeriod', 'scorePeriod']) if (typeof d[k] !== 'string' || !d[k].trim()) return bad
+  return {
+    state: x.state, report_version: str(v, 60),
+    display: { evidence_date: d.evidenceDate, price_date: d.priceDate, financial_period: str(d.financialPeriod, 40), score_period: str(d.scorePeriod, 40), valuation_date: d.valuationDate },
+    updated_at: isoOrNull(x.updatedAt),
+  }
+}
+/** 單篇有發布 metadata 時，追蹤標記必須綁同一份報告：版本與各基準日期都要相同，否則視為無法確認 */
+function trackingMatches(t: Json, m: Json): boolean {
+  const d = t.display
+  return t.report_version === m.report_version && d.evidence_date === m.evidence_date && d.price_date === m.price_date
+    && d.valuation_date === m.valuation_date && d.financial_period === m.financial_period && d.score_period === m.score_period
 }
 /** 契約的 id 是整數（ReportRequestCreated／ReportRequest）；數字或字串都轉成字串，其他型別空字串 */
 const reqId = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? String(x) : typeof x === 'string' ? x.slice(0, 64) : '')
@@ -1017,7 +1044,8 @@ async function reportOne(code: string, period: string, rev: string): Promise<Rep
   const pub = parsePublication(code, period, rev, text)
   if (pub) {
     if ('error' in pub) return ok({ ...r, summary: '', publication_error: pub.error, pointer: { published_at: r.published_at }, meta: null })
-    return ok({ ...r, summary: '', ...pub, lineage: d.lineage ?? null, pointer: { published_at: r.published_at }, meta: null })
+    const tracking = r.tracking && r.tracking.state !== 'INVALID' && !trackingMatches(r.tracking, pub.publication) ? { state: 'INVALID' } : r.tracking
+    return ok({ ...r, tracking, summary: '', ...pub, lineage: d.lineage ?? null, pointer: { published_at: r.published_at }, meta: null })
   }
   return ok({ ...r, summary: text, pointer: { published_at: r.published_at }, meta: null })
 }

@@ -1566,7 +1566,19 @@ function inLoad(id,force,then){if(force)delete IC[id];return cached(IC,id,'/repo
 function pubLoad(id,p,rev,then){return cached(PC,id+'|'+p+'|'+rev,'/reports/'+encodeURIComponent(id)+'/'+encodeURIComponent(p)+'/'+encodeURIComponent(rev),then);}
 function reqLine(q){if(!q)return '';return '目前工作：'+esc(REQ_ZH[q.status]||q.status)+'｜期別 '+esc(q.period)+'｜送出 '+esc(tpTime(q.created_at))+(q.status==='SUBMITTED'?'｜AI 初稿尚未接入，由人工交接處理':'')+(q.message?'｜'+esc(reqMsg(q.message)):'');}
 var REP_ST={DRAFT:'（草稿）',FAILED:'（失敗）'};
-function repLabel(p){return esc(p.period)+' '+esc(p.revision)+(REP_ST[p.status]||'');}
+function repLabel(p){return esc(p.period)+' '+esc(p.revision)+(REP_ST[p.status]||'')+trackTag(p.tracking);}
+/* REPORT-04 追蹤狀態（bridge 已驗證）：null＝後端沒有紀錄，不顯示任何追蹤狀態；INVALID＝格式或綁定不符，只說無法確認 */
+function trackTag(t){return t&&t.state==='PAUSED'?'（暫停更新）':t&&t.state==='INVALID'?'（追蹤狀態無法確認）':'';}
+function trackHtml(t,compact){
+  if(!t)return '';
+  var box='<div class="limits" style="border:1px solid var(--warn);border-radius:6px;padding:8px;margin-bottom:8px">';
+  if(t.state==='INVALID')return box+'<b>追蹤狀態無法確認</b>：伺服器回傳的追蹤資料不完整或與報告不一致，無法判斷這份報告是否仍持續更新；以下仍是原發布內容，請以資料日期判讀。</div>';
+  if(t.state!=='PAUSED')return '';
+  var d=t.display;
+  if(compact)return box+'<b>暫停更新</b>：內容保留於報告版本 '+esc(t.report_version)+'、財報期間 '+esc(d.financial_period)+'、價格日 '+esc(d.price_date)+'，目前停止追蹤，未反映後續資料。</div>';
+  return box+'<b>暫停更新</b>：內容保留於下列資料基準，目前停止追蹤，未反映後續資料。頁面其他區塊的行情與評分各有自己的資料日期（可能是延遲或快取資料），請依各區塊標示的日期判讀，不要和這份報告的日期混用。'+
+    '<table class="tree" style="font-size:12px;margin:6px 0 0"><tbody>'+[['報告版本',t.report_version],['財報期間',d.financial_period],['評分期間',d.score_period],['價格日',d.price_date],['估價日',d.valuation_date],['證據包日期（證據包產生日，不是行情基準日或發布日）',d.evidence_date]].map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</tbody></table></div>';
+}
 function fmtSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
 var _sReport=sReport;
 sReport=function(id){
@@ -1582,6 +1594,7 @@ sReport=function(id){
   var p=ps[sel];
   if(!p){$('s-report').innerHTML=h+'<div class="placeholder">尚無已發布報告。'+(groupOf(id)?'可到「報告設定」產生。':'此公司不在自選群組，無法產生報告。')+'</div>';return;}
   var pc=pubLoad(id,p.period,p.revision,function(){if(curPage==='stock'&&SP.id===id)sReport(id);});
+  h+=trackHtml(pc.r&&pc.r.ok&&pc.r.data?pc.r.data.tracking:p.tracking,true);
   h+=pc.loading?'<div class="placeholder">摘要載入中…</div>':(!pc.r.ok?'<div class="placeholder">'+esc(repErr(pc.r))+'</div>':'<div class="report"><p>'+esc((pc.r.data&&pc.r.data.summary)||'').replace(/\n/g,'<br>')+'</p></div>');
   h+='<div style="display:flex;gap:10px;align-items:center"><a href="#/report/'+esc(id)+'/'+esc(p.period)+'/'+esc(p.revision)+'">閱讀全文</a><span class="sub">發布 '+esc(tpTime(p.published_at))+'</span></div>';
   $('s-report').innerHTML=h;
@@ -1650,8 +1663,8 @@ rRender=function(id){
       $('r-toc').innerHTML='<span class="placeholder">無章節</span>';return;
     }
     if(d.publication){
-      $('r-sub').textContent=p+'｜第 '+rev+' 版｜'+(d.publication.evidence_status==='PARTIAL'?'資料不完整（PARTIAL）｜':'')+'產生 '+tpTime(d.publication.generated_at);
-      $('r-body').innerHTML=pubHtml(d);
+      $('r-sub').textContent=p+'｜第 '+rev+' 版｜'+trackTag(d.tracking).replace(/[（）]/g,'')+(trackTag(d.tracking)?'｜':'')+(d.publication.evidence_status==='PARTIAL'?'資料不完整（PARTIAL）｜':'')+'產生 '+tpTime(d.publication.generated_at);
+      $('r-body').innerHTML=trackHtml(d.tracking)+pubHtml(d);
       $('r-toc').innerHTML=d.sections.map(function(s){return '<a href="#" data-rtoc="rh-'+esc(s.id)+'">'+esc(s.title)+'</a>';}).join('')+'<a href="#" data-rtoc="rh-news">相關新聞摘要</a>';
       var lineage=d.lineage||{},pdf=lineage.pdf||{},snapshot=lineage.news;
       if(pdf.downloadable===true&&pdf.sha256===d.publication.pdf_sha256){
@@ -1676,7 +1689,7 @@ rRender=function(id){
       return;
     }
     var ruleRep=/規則式/.test(d.title||'')||/REPORT_RULE_V\d/.test(d.summary||'');
-    $('r-body').innerHTML=(ruleRep?'<div class="sub" style="margin-bottom:6px">這份報告由規則式管線依正式發布資料整理，<b>不是 AI 撰寫</b>，也不構成買賣建議；參考檔只列檔名與雜湊、內容未解析；若要求前期比較但資料缺少，報告會寫明、不自行推算。</div>':'')+'<div style="border:1px solid var(--line);border-radius:6px;padding:8px"><b>摘要</b><p class="rep-text">'+(d.summary?esc(d.summary).replace(/\r?\n/g,'<br>'):'—')+'</p></div>'+
+    $('r-body').innerHTML=trackHtml(d.tracking)+(ruleRep?'<div class="sub" style="margin-bottom:6px">這份報告由規則式管線依正式發布資料整理，<b>不是 AI 撰寫</b>，也不構成買賣建議；參考檔只列檔名與雜湊、內容未解析；若要求前期比較但資料缺少，報告會寫明、不自行推算。</div>':'')+'<div style="border:1px solid var(--line);border-radius:6px;padding:8px"><b>摘要</b><p class="rep-text">'+(d.summary?esc(d.summary).replace(/\r?\n/g,'<br>'):'—')+'</p></div>'+
       (safeUrl(d.url)!=='#'?'<p><a href="'+esc(safeUrl(d.url))+'" target="_blank" rel="noopener noreferrer">開啟完整報告</a></p>':'')+
       (fl?'<h2 id="rh-files">檔案</h2><ul>'+fl+'</ul>':'');
     $('r-toc').innerHTML=fl?'<a href="#" data-rtoc="rh-files">檔案</a>':'<span class="placeholder">無章節</span>';

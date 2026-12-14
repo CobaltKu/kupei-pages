@@ -502,6 +502,28 @@ export interface ReportMeta {
   /** https 或 null */
   url: string | null
   files: ReportFile[]
+  /**
+   * 這個版次的追蹤狀態（REPORT-04，Adem 2026-12-12 部署）。null＝後端沒有紀錄（舊版次），不代表 ACTIVE。
+   * 暫停只是標記：原 summary、簽章、PDF、發布時間都不變；display 是原報告自己的資料基準，不是最新資料日期。
+   */
+  tracking?: ReportTracking | null
+}
+
+/** REPORT-04 revision tracking（列表與單篇相同） */
+export interface ReportTracking {
+  state: 'ACTIVE' | 'PAUSED'
+  /** 原報告版本 */
+  reportVersion: string
+  display: {
+    /** 證據包日期（YYYY-MM-DD），不是行情基準日或發布日 */
+    evidenceDate: string
+    priceDate: string
+    financialPeriod: string
+    scorePeriod: string
+    valuationDate: string
+  }
+  /** ISO 8601 */
+  updatedAt: string
 }
 
 /** GET /api/reports/<code>/<period>/<rev>：多了 summary（純文字或 markdown，可能 null）與引用的參考檔 */
