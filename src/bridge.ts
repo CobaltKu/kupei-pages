@@ -368,14 +368,18 @@ function adaptQuotesClose(latest: LatestResponse, c: CloseView): Json {
   if (closeMemo && closeMemo.latest === latest && closeMemo.view === c.view && closeMemo.sig === sig) return closeMemo.out
   const mixed = use.L || use.O
   const quotes: Json = { ...base.quotes }
-  for (const [id, t] of Object.entries(c.view.quotes)) {
-    if (!/^\d{4}$/.test(id) || !Array.isArray(t)) continue
-    const price = num(t[0]), change = num(t[1]), volume = num(t[2])
+  const ids = c.view.perStock ? new Set([...Object.keys(base.quotes), ...Object.keys(c.view.quotes)]) : new Set(Object.keys(c.view.quotes))
+  for (const id of ids) {
+    if (!/^\d{4}$/.test(id)) continue
+    const raw = c.view.quotes[id], t = Array.isArray(raw) ? raw : []
+    const validStatus = c.view.perStock && t.length === 6 && ['ok', 'delayed', 'unavailable'].includes(t[4]) && isoOrNull(t[5]) !== null
+    const state = c.view.perStock ? (validStatus ? t[4] : 'unavailable') : 'ok'
+    const price = state === 'unavailable' ? null : num(t[0]), change = num(t[1]), volume = num(t[2])
     if (mixed && latestIsToday(latest.quotes[id], price, change)) continue // 這檔屬於已更新的市場：用每日收盤
     const prev = price != null && change != null ? price - change : null
     quotes[id] = {
       price, prev_close: prev, change, change_pct: prev ? (change! / prev) * 100 : null, volume,
-      status: 'CLOSING', source_time: typeof t[3] === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(t[3]) ? t[3] : null,
+      status: price == null || state === 'unavailable' ? 'REALTIME_UNAVAILABLE' : state === 'delayed' ? 'DELAYED' : 'CLOSING', source_time: typeof t[3] === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(t[3]) ? t[3] : null,
     }
   }
   const out = {
@@ -389,17 +393,24 @@ function adaptQuotesClose(latest: LatestResponse, c: CloseView): Json {
 function adaptQuotesLive(latest: LatestResponse, intra: Intraday | null, live: LiveView | null = null, close: CloseView | null = null): Json {
   if (close && !live) return adaptQuotesClose(latest, close)
   const base = adaptQuotes(latest)
-  // FinMind 盤中價（登入後約 30 秒更新）：有就優先用，盤中快照（MIS）不看
+  // FinMind 盤中價（依後端間隔輪詢）：有就優先用，盤中快照（MIS）不看
   if (live) {
     if (finmindMemo && finmindMemo.latest === latest && finmindMemo.live === live) return finmindMemo.out
     const quotes: Json = { ...base.quotes }
-    for (const [id, t] of Object.entries(live.quotes)) {
-      if (!/^\d{4}$/.test(id) || !Array.isArray(t)) continue
-      const price = num(t[0]), change = num(t[1]), volume = num(t[2])
+    // MARKET-07: per-stock state also covers missing/malformed rows. Never use
+    // yesterday's close as a current quote when a batch is incomplete.
+    const ids = live.perStock ? new Set([...Object.keys(base.quotes), ...Object.keys(live.quotes)]) : new Set(Object.keys(live.quotes))
+    for (const id of ids) {
+      if (!/^\d{4}$/.test(id)) continue
+      const raw = live.quotes[id]
+      const t = Array.isArray(raw) ? raw : []
+      const validStatus = live.perStock && t.length === 6 && ['ok', 'delayed', 'unavailable'].includes(t[4]) && isoOrNull(t[5]) !== null
+      const state = live.perStock ? (validStatus ? t[4] : 'unavailable') : 'ok'
+      const price = state === 'unavailable' ? null : num(t[0]), change = num(t[1]), volume = num(t[2])
       const prev = price != null && change != null ? price - change : null
       quotes[id] = {
         price, prev_close: prev, change, change_pct: prev ? (change! / prev) * 100 : null, volume,
-        status: 'LIVE', source_time: typeof t[3] === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(t[3]) ? t[3] : null,
+        status: price == null || state === 'unavailable' ? 'REALTIME_UNAVAILABLE' : state === 'delayed' ? 'DELAYED' : 'LIVE', fetched_at: live.perStock ? isoOrNull(t[5]) : null, source_time: typeof t[3] === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(t[3]) ? t[3] : null,
       }
     }
     const out = {
@@ -596,14 +607,14 @@ async function marketIntraday(): Promise<Intraday | null> {
 }
 
 /* ---- FinMind 盤中即時價（/api/market/live，2026-10-28 使用者決定；登入權杖才能讀） ----
- * 規則：登入後、phase=OPEN（還不知道 phase 時先試一次）、分頁可見時每 intervalSeconds（30 秒）讀一次；
+ * 規則：登入後、phase=OPEN（還不知道 phase 時先試一次）、分頁可見時每 intervalSeconds（最低 15 秒）讀一次；
  * 分頁隱藏不讀，回來立刻補一次；PRE／CLOSED 改每 10 分鐘檢查一次；同一時間只有一個請求；
  * 429 依 Retry-After（讀不到 30 秒）等；其他失敗 30 秒起加倍、最多 10 分鐘（連續失敗不加快）。
  * 有資料且 stale=false（phase=OPEN）→ 價格用 FinMind；stale、503、斷線、starter 還沒有 marketLive → 退回盤中快照（MIS）。
  * 價格更新時發 'kupei:live' 事件，app.js 只重讀 /quotes、更新價格欄（不整頁重畫）。登出或登入失效時停止並清掉資料。
  */
-/** 驗證過、可以顯示的 FinMind 資料（只有 phase=OPEN 且 stale=false 才會有） */
-interface LiveView { at: string | null; hms: string | null; interval: number; quotes: Record<string, unknown> }
+/** 驗證過、可以顯示的 FinMind 資料（phase=OPEN；六欄格式按逐股狀態判讀） */
+interface LiveView { at: string | null; hms: string | null; interval: number; quotes: Record<string, unknown>; perStock: boolean }
 /**
  * 收盤後的 FinMind 收盤快照（MARKET-05）：phase=CLOSED、stale=false、closing=true、快照日期是今天才有。
  * official：該市場的每日收盤（/api/market/latest）是否已經是快照那天（後端的 officialClose）。
@@ -643,7 +654,7 @@ function cleanLive(v: unknown): CleanLive | null {
   const q = v as unknown as Partial<Pick<LiveQuotes, 'closing' | 'officialClose'>>
   const closing = q.closing === true
   const official = { L: q.officialClose?.L === true, O: q.officialClose?.O === true }
-  return { phase: v.phase, stale: v.stale !== false, closing, official, view: { at, hms: taipeiHms(at), interval: iv && iv >= 30 && iv <= 300 ? Math.round(iv) : 30, quotes: v.quotes } }
+  return { phase: v.phase, stale: v.stale !== false, closing, official, view: { at, hms: taipeiHms(at), interval: iv && iv >= 15 && iv <= 300 ? Math.round(iv) : 30, quotes: v.quotes, perStock: isObj(v.layers) || Object.values(v.quotes).some((t) => Array.isArray(t) && t.length >= 5) } }
 }
 /** 台灣日期（ISO 時間 → YYYY-MM-DD） */
 function taipeiDay(x: string | null): string | null {
@@ -674,8 +685,8 @@ function closeSig(): string {
 function liveApply(d: LiveView | null, c: CloseView | null) {
   let changed = false
   const prev = LIVE.data
-  if (!(d && prev && d.at === prev.at && d.at) && (d || prev)) { LIVE.data = d; changed = true }
-  if (c && LIVE.close && LIVE.close.day === c.day && LIVE.close.view.at === c.view.at) c = { ...c, view: LIVE.close.view }
+  if (!(d && prev && JSON.stringify(d) === JSON.stringify(prev)) && (d || prev)) { LIVE.data = d; changed = true }
+  if (c && LIVE.close && LIVE.close.day === c.day && JSON.stringify(LIVE.close.view) === JSON.stringify(c.view)) c = { ...c, view: LIVE.close.view }
   LIVE.close = c
   const sig = closeSig()
   if (sig !== LIVE.closeSig) { LIVE.closeSig = sig; changed = true }
@@ -725,7 +736,7 @@ async function liveTick(): Promise<void> {
     const cv = closeOf(d)
     if (cv && (cv.official.L || cv.official.O)) await refreshLatest() // 先拿到新的每日收盤再換，一次換完
     if (LIVE.stopped) return
-    liveApply(d.phase === 'OPEN' && !d.stale ? d.view : null, cv)
+    liveApply(d.phase === 'OPEN' && (!d.stale || d.view.perStock) ? d.view : null, cv)
     next = d.phase === 'OPEN' ? d.view.interval * 1000 : cv ? closeNext(cv) : LIVE_CLOSED_MS
   } catch (e) {
     if (LIVE.stopped) return

@@ -79,7 +79,7 @@ function evTxt(o){
 function relLow(o){return o.typ!=null&&o.rel==='LOWER_RELIABILITY';}
 function relTip(o){return '可靠度較低'+(o.relf.length?'：'+o.relf.map(tr1).join('、'):'')+'。中心值參考性較低，解讀時宜保守。';}
 function ctrHtml(o){return fmt(o.typ)+(relLow(o)?'<sup class="rmk" title="'+esc(relTip(o))+'" aria-label="'+esc(relTip(o))+'">低</sup>':'');}
-function margin(o){return (!o.nr&&o.typ!=null&&o.typ>0&&o.price!=null)?(o.typ-o.price)/o.typ*100:null;}
+function margin(o){return (!o.nr&&o.qst!=='DELAYED'&&o.qst!=='REALTIME_UNAVAILABLE'&&o.typ!=null&&o.typ>0&&o.price!=null)?(o.typ-o.price)/o.typ*100:null;}
 // T3 PARTIAL（2026-10-24 CoKu 核定）：只有中心值，安全邊際加「*」標記
 function mgTxt(o,mg){if(o.nr)return esc(pct(null))+'<sup class="pmk" title="'+esc(NR_TIP)+'" aria-label="'+esc(NR_TIP)+'">事</sup>';return esc(pct(mg))+(o.part&&mg!=null?'<sup class="pmk" title="僅中心值：估價區間不完整或次序異常，不提供上下限">*</sup>':'');}
 /* U-1（2026-11-11 CoKu 核定，2026-11-12 回測複查通過）：安全邊際不依正負套漲跌色；只有落在全市場最低五分之一（最貴）者標警示色 */
@@ -567,7 +567,7 @@ var JX=JX0;
 function jRight(i){var s=0;for(var k=i+1;k<JX.length;k++)s+=JX[k][2];return s;}
 function isM(){return window.innerWidth<=720;}
 var EX={stale:false,fail:false,nonews:false};
-function pxHtml(o){if(o.price==null)return '<span class="muted"'+(o.qst==='REALTIME_UNAVAILABLE'?' title="無即時報價"':'')+'>—</span>';var chg=o.chgPct;return fmt(o.price)+(EX.stale?'<span class="stale-ic" title="行情延遲，停在最後更新價格">⚠</span>':(chg==null?'':'<span class="chg" style="color:'+chgColor(chg)+'">'+pct(chg,2)+'</span>'));}
+function pxHtml(o){if(o.price==null)return '<span class="muted"'+(o.qst==='REALTIME_UNAVAILABLE'?' title="無即時報價"':'')+'>—</span>';var chg=o.chgPct;return '<span title="'+esc((o.qst==='DELAYED'?'行情延遲；不計安全邊際；':'')+(o.qtime?'來源時間 '+o.qtime:'來源時間未提供'))+'">'+fmt(o.price)+'</span>'+((EX.stale||o.qst==='DELAYED')?'<span class="stale-ic" title="行情延遲，停在最後更新價格；不計安全邊際">⚠</span>':(chg==null?'':'<span class="chg" style="color:'+chgColor(chg)+'">'+pct(chg,2)+'</span>'));}
 function hHead(){
   var h='<th class="fz" style="left:0;min-width:'+FX[0]+'px;width:'+FX[0]+'px">名次</th><th class="fz" style="left:'+FX[0]+'px;min-width:'+FX[1]+'px;width:'+FX[1]+'px">代號</th><th class="fz" style="left:'+(FX[0]+FX[1])+'px;min-width:'+FX[2]+'px;width:'+FX[2]+'px;border-right:1px solid var(--line2)">公司</th>';
   MAJ.forEach(function(l,k){
@@ -1304,7 +1304,7 @@ function stRender(){
   ];
   $('st-kv').innerHTML=kv.filter(Boolean).map(function(x){return '<div><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(x[1])+'</div></div>';}).join('');
   var lg=SRV.mode!=='server'?'':(SRV.auth?'已登入　<button class="btn sm" data-logout="1">登出</button>':'未登入（可瀏覽，不能修改）　<button class="btn sm primary" data-login="1">登入</button>');
-  $('st-src').innerHTML=(lg?'<div style="margin-bottom:8px">登入狀態：'+lg+'</div>':'')+(PAGES?'評分與明細：後端 Server API 的批次資料（/data/…，依 manifest 版本）<br>行情：每日收盤與近 20 日、近 5 月營收（/api/market/…），非即時'+(QT.live?'；盤中為 FinMind 盤中價（登入後約 30 秒更新；資料來源：FinMind）':QT.close?'；收盤後正式收盤還沒到的市場暫用 FinMind 收盤快照（資料來源：FinMind）':QT.intra?'；盤中為證交所快照（約 10 分鐘延遲）':'')+(fmSrc()&&!QT.live?'；收盤資料來源：FinMind':'')+'<br>自選群組、新聞／報告設定與個股問題：存在這台瀏覽器；登入後依帳號雲端同步':'首頁與個股資料：/api/v1/home、/api/v1/companies/{代號}（依正式 pointer）<br>行情：FinMind 全市場快照，主機每 30 秒抓取並推送；畫面標示資料來源 FinMind<br>自選群組、新聞與報告設定、個股問題：'+(SRV.mode==='server'?'存在主機':'目前只存在這台瀏覽器'));
+  $('st-src').innerHTML=(lg?'<div style="margin-bottom:8px">登入狀態：'+lg+'</div>':'')+(PAGES?'評分與明細：後端 Server API 的批次資料（/data/…，依 manifest 版本）<br>行情：每日收盤與近 20 日、近 5 月營收（/api/market/…），非即時'+(QT.live?'；盤中為 FinMind 盤中價（登入後約 '+esc(QT.live.interval||30)+' 秒輪詢；各股依狀態與時間判讀；資料來源：FinMind）':QT.close?'；收盤後正式收盤還沒到的市場暫用 FinMind 收盤快照（資料來源：FinMind）':QT.intra?'；盤中為證交所快照（約 10 分鐘延遲）':'')+(fmSrc()&&!QT.live?'；收盤資料來源：FinMind':'')+'<br>自選群組、新聞／報告設定與個股問題：存在這台瀏覽器；登入後依帳號雲端同步':'首頁與個股資料：/api/v1/home、/api/v1/companies/{代號}（依正式 pointer）<br>行情：FinMind 全市場快照，主機每 30 秒抓取並推送；畫面標示資料來源 FinMind<br>自選群組、新聞與報告設定、個股問題：'+(SRV.mode==='server'?'存在主機':'目前只存在這台瀏覽器'));
 }
 /* ================= router ================= */
 var lastScroll={},curPage='home';
@@ -1416,7 +1416,7 @@ function hpVerRender(){var v=calcVer();if(!v)return;['hp-ver','hp-limits-ver'].f
   if(bv)bv.textContent='完整回測版本：'+bt[0];
   if(br)br.innerHTML=bt[1].map(function(x){return '<li><b>'+esc(x[0])+'</b>'+esc(x[1])+'</li>';}).join('');
   if(r)r.textContent=v===bt[0]?'':v==='V3.0.30'?'V3.0.30 評分規則相同，結果沿用。':i>=0?v+' 已調整部分評分規則，尚未重跑回測。':v+' 是否沿用待確認。';}
-function bannerRender(){hpVerRender();$('h-banner').innerHTML='<span><b>正式計算版本 '+esc(calcVer()||'（版本未提供）')+'</b>：模型分數供篩選與分析參考，不是投資建議；模型效度持續驗證中，首頁排序不代表分析結論。</span><span>否決／複核徽章：'+esc(GATE_LABEL)+'，不改分數與名次。</span><span>'+(QT.on?(PAGES?(QT.live?'行情為 FinMind 盤中價（約 30 秒更新；'+esc(QT.live.hms||'—')+'；資料來源：FinMind）':QT.close?(QT.close.pending.L&&QT.close.pending.O?'行情為 ':'行情：'+(QT.close.pending.L?'上櫃':'上市')+'為每日收盤，'+(QT.close.pending.L?'上市':'上櫃')+'暫用 ')+esc(md(QT.close.day))+' FinMind 收盤快照（正式收盤待更新；資料來源：FinMind）':QT.intra?'行情為證交所盤中快照（約 10 分鐘延遲，非逐筆即時；'+esc(QT.intra.hm||'—')+'）':'行情為每日收盤價（非即時，收盤日 '+esc(md(QT.tdate))+(fmSrc()?'；資料來源：FinMind':'')+'）'):'成交價來源 FinMind（主機每 30 秒更新）'):'行情尚未接上')+'；'+(VAL.on?'安全邊際依'+(PAGES?(QT.live||QT.intra?'盤中價':'收盤價'):'即時股價')+'計算':'估價尚未提供')+'。</span><span>項目與代碼說明見工作列「說明」。</span>';}
+function bannerRender(){hpVerRender();$('h-banner').innerHTML='<span><b>正式計算版本 '+esc(calcVer()||'（版本未提供）')+'</b>：模型分數供篩選與分析參考，不是投資建議；模型效度持續驗證中，首頁排序不代表分析結論。</span><span>否決／複核徽章：'+esc(GATE_LABEL)+'，不改分數與名次。</span><span>'+(QT.on?(PAGES?(QT.live?'行情為 FinMind 盤中價（約 '+esc(QT.live.interval||30)+' 秒輪詢；'+esc(QT.live.hms||'—')+'；資料來源：FinMind）':QT.close?(QT.close.pending.L&&QT.close.pending.O?'行情為 ':'行情：'+(QT.close.pending.L?'上櫃':'上市')+'為每日收盤，'+(QT.close.pending.L?'上市':'上櫃')+'暫用 ')+esc(md(QT.close.day))+' FinMind 收盤快照（正式收盤待更新；資料來源：FinMind）':QT.intra?'行情為證交所盤中快照（約 10 分鐘延遲，非逐筆即時；'+esc(QT.intra.hm||'—')+'）':'行情為每日收盤價（非即時，收盤日 '+esc(md(QT.tdate))+(fmSrc()?'；資料來源：FinMind':'')+'）'):'成交價來源 FinMind（主機每 30 秒更新）'):'行情尚未接上')+'；'+(VAL.on?'安全邊際依'+(PAGES?(QT.live||QT.intra?'盤中價':'收盤價'):'即時股價')+'計算':'估價尚未提供')+'。</span><span>項目與代碼說明見工作列「說明」。</span>';}
 bannerRender();
 $('h-upd').textContent='行情：尚未接上';
 if(PAGES){$('w-store').textContent='自選存在這台瀏覽器；登入帳號（左側「帳號」）後各裝置同步';$('ns-store').textContent='設定存在這台瀏覽器；登入帳號後各裝置同步｜來源：Google／Bing 新聞（每 30 分鐘更新）';}
