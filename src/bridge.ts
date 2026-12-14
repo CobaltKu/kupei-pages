@@ -676,7 +676,7 @@ function closeSig(): string {
   const c = LIVE.close
   if (!c) return ''
   const use = closeUseNow(c)
-  return `${c.day}|${c.view.at}|${use.L}|${use.O}|${closeLate(use)}`
+  return `${c.day}|${JSON.stringify(c.view)}|${use.L}|${use.O}|${closeLate(use)}`
 }
 /**
  * 換上新的盤中價（d）與收盤快照（c），有變才發一次 'kupei:live'（盤中轉收盤快照時只通知一次，不會先閃一下前一天的收盤）。

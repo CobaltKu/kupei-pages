@@ -135,6 +135,10 @@ await check('closing snapshot delayed stock also blocks margin', async () => {
   const p=await open(''); const q=await quote(p);
   must(q.quotes['2330'].status==='DELAYED', 'closing ignored per-stock state');
   must((await p.innerText('[data-m="2330"]')).trim()==='—','closing delayed margin');
+  M.live = BATCH('ok',1600,{phase:'CLOSED',stale:false,closing:true,officialClose:{L:false,O:false}});
+  await ff(p,300500);
+  must((await priceOf(p,'2330')).includes('1,600'),'closing same timestamp update lost');
+  must((await p.innerText('[data-m="2330"]')).trim()!=='—','closing margin did not recover');
   await p.context().close();
 });
 
