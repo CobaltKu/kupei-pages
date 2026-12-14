@@ -124,14 +124,14 @@ await check('XSS：章節文字與缺漏原因全部跳脫，不產生 HTML 元�
   must(!r.b && !r.img && !r.sc && !r.x && !r.a, JSON.stringify(r)); must(/<b id="xss">粗體<\/b>/.test(await text(p, '#r-body')), '應以文字顯示標籤'); await p.context().close()
 })
 await check('新聞摘要是獨立內容：有標題、來源、命中詞，且不在白名單章節內', async () => {
-  put(3, env()); const p = await open('#/report/2330/2026Q2/3'); await waitBody(p, /NEWSTITLE/)
-  const t = await text(p, '#r-news'); must(/NEWSTITLE/.test(t) && /經濟日報/.test(t) && /命中：台積電、法說會/.test(t), '新聞內容：' + t)
+  put(3, env()); M.reports.find((r) => r.rev === 3).lineage = { news: { items: [{ title: 'NEWSTITLE 台積電法說會', source: '經濟日報', url: 'https://news.example.com/a', publishedAt: '2026-11-02T00:00:00Z', summary: '發布時摘要' }] } }; const p = await open('#/report/2330/2026Q2/3'); await waitBody(p, /NEWSTITLE/)
+  const t = await text(p, '#r-news'); must(/NEWSTITLE/.test(t) && /經濟日報/.test(t) && /發布時的新聞快照/.test(t) && /發布時摘要/.test(t), '發布快照內容：' + t)
   must(!/NEWSTITLE/.test(await p.evaluate(() => [...document.querySelectorAll('#r-body > p.rep-text')].map((e) => e.innerText).join('')) ), '新聞不該混進章節文字')
   must(/獨立於報告之外.*不在 PDF 內/.test(await text(p, '#r-body')), '缺獨立性說明'); await p.context().close()
 })
-await check('新聞載入失敗不影響報告（章節與簽章照常顯示）', async () => {
+await check('本版無新聞快照不回抓即時新聞，章節與簽章照常顯示', async () => {
   M.news = 'fail'; put(3, env()); const p = await open('#/report/2330/2026Q2/3'); await waitBody(p, /報告資訊與最新簽章/)
-  await p.waitForFunction(() => /失敗|載入/.test(document.getElementById('r-news')?.innerText || ''), null, { timeout: 15000 })
+  await p.waitForFunction(() => /本版未提供新聞快照/.test(document.getElementById('r-news')?.innerText || ''), null, { timeout: 15000 })
   const t = await text(p, '#r-body'); must(/短期投資條件檢核內文/.test(t) && /數字複查/.test(t), '報告應照常顯示'); M.news = 'ok'; await p.context().close()
 })
 await check('舊格式照舊：純文字 summary 原樣顯示；長得像 JSON 但 format 不同也只當文字', async () => {
