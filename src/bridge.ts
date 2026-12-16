@@ -372,7 +372,7 @@ function adaptQuotesClose(latest: LatestResponse, c: CloseView): Json {
   for (const id of ids) {
     if (!/^\d{4}$/.test(id)) continue
     const raw = c.view.quotes[id], t = Array.isArray(raw) ? raw : []
-    const validStatus = c.view.perStock && t.length === 6 && ['ok', 'delayed', 'unavailable'].includes(t[4]) && isoOrNull(t[5]) !== null
+    const validStatus = c.view.perStock && t.length === 6 && ['ok', 'delayed', 'unavailable'].includes(t[4]) && fetchedOk(t[5])
     const state = c.view.perStock ? (validStatus ? t[4] : 'unavailable') : 'ok'
     const price = state === 'unavailable' ? null : num(t[0]), change = num(t[1]), volume = num(t[2])
     if (mixed && latestIsToday(latest.quotes[id], price, change)) continue // 這檔屬於已更新的市場：用每日收盤
@@ -404,13 +404,13 @@ function adaptQuotesLive(latest: LatestResponse, intra: Intraday | null, live: L
       if (!/^\d{4}$/.test(id)) continue
       const raw = live.quotes[id]
       const t = Array.isArray(raw) ? raw : []
-      const validStatus = live.perStock && t.length === 6 && ['ok', 'delayed', 'unavailable'].includes(t[4]) && isoOrNull(t[5]) !== null
+      const validStatus = live.perStock && t.length === 6 && ['ok', 'delayed', 'unavailable'].includes(t[4]) && fetchedOk(t[5])
       const state = live.perStock ? (validStatus ? t[4] : 'unavailable') : 'ok'
       const price = state === 'unavailable' ? null : num(t[0]), change = num(t[1]), volume = num(t[2])
       const prev = price != null && change != null ? price - change : null
       quotes[id] = {
         price, prev_close: prev, change, change_pct: prev ? (change! / prev) * 100 : null, volume,
-        status: price == null || state === 'unavailable' ? 'REALTIME_UNAVAILABLE' : state === 'delayed' ? 'DELAYED' : 'LIVE', fetched_at: live.perStock ? isoOrNull(t[5]) : null, source_time: typeof t[3] === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(t[3]) ? t[3] : null,
+        status: price == null || state === 'unavailable' ? 'REALTIME_UNAVAILABLE' : state === 'delayed' ? 'DELAYED' : 'LIVE', fetched_at: live.perStock ? fetchedIso(t[5], live.at) : null, source_time: typeof t[3] === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(t[3]) ? t[3] : null,
       }
     }
     const out = {
@@ -514,6 +514,20 @@ function httpsUrl(x: unknown): string | null {
 }
 const isoOrNull = (x: unknown) => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? x : null)
 const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
+/**
+ * MARKET-07 六欄的第 6 欄（逐股抓取時間）：正式後端送台北時間 HH:MM:SS（例 "09:36:45"），也接受完整 ISO 時間。
+ * 2026-12-16 正式站實測：原本只認 ISO，HH:MM:SS 全被判成無報價，首頁與自選成交價都變「—」。
+ */
+const FETCH_HMS = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
+const FETCH_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+const fetchedOk = (x: unknown) => typeof x === 'string' && (FETCH_HMS.test(x) || (FETCH_ISO.test(x) && isoOrNull(x) !== null))
+/** 抓取時間轉成 ISO：HH:MM:SS 以該份資料時間（at）的台北日期補齊；日期不明就回 null，不猜 */
+function fetchedIso(x: unknown, at: string | null): string | null {
+  if (typeof x !== 'string') return null
+  if (!FETCH_HMS.test(x)) return FETCH_ISO.test(x) ? isoOrNull(x) : null
+  const day = taipeiDay(at)
+  return day ? `${day}T${x.length === 5 ? x + ':00' : x}+08:00` : null
+}
 
 /* ---- 個股頁的延遲載入＋5 分鐘記憶體快取（報告、新聞） ----
  * 每進一家個股頁原本立刻打 reports＋requests（登入時）＋news，快速翻 10 家就撞到每 IP 每分鐘 30 次。

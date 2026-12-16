@@ -1,6 +1,6 @@
 // MARKET-07 15秒分批行情與逐股安全邊際保護，使用合成資料與假時鐘。
 // 用 starter 的 kupei.marketLive()（2026-10-28 已同步），dev server 或建置後的 preview 都可以跑。
-// BASE=http://127.0.0.1:5401/ KP_FIXTURE=<repo>/tests/fixtures/kupei-data.json node e2e_pages_finmind.mjs（SHOTS=<資料夾> 另存 kp-live-*.png）
+// BASE=http://127.0.0.1:5401/ KP_FIXTURE=<repo>/tests/fixtures/kupei-data.json node e2e_pages_market07.mjs（SHOTS=<資料夾> 另存 kp-live-*.png）
 import { chromium } from 'playwright'
 import { routeBackend, seedSession, CORS } from './_kupei_test.mjs'
 const BASE = process.env.BASE || 'http://127.0.0.1:5173/'
@@ -140,6 +140,33 @@ await check('closing snapshot delayed stock also blocks margin', async () => {
   must((await priceOf(p,'2330')).includes('1,600'),'closing same timestamp update lost');
   must((await p.innerText('[data-m="2330"]')).trim()!=='—','closing margin did not recover');
   await p.context().close();
+});
+
+// 2026-12-16 正式站實測：後端第 6 欄抓取時間送台北 HH:MM:SS（例 "09:36:45"），不是 ISO
+await check('production HH:MM:SS fetch time is accepted (live and closing snapshot)', async () => {
+  M.live = BATCH('ok',1500,{quotes:{2330:[1500,20,9999000,'10:20:15','ok','10:20:45'],2317:[98.5,-0.5,1234,'10:19:58','delayed','10:20:45']}});
+  let p = await open(''); let q = await quote(p);
+  must(q.quotes['2330'].status==='LIVE' && q.quotes['2330'].price===1500, 'HH:MM:SS live rejected');
+  must(q.quotes['2330'].fetched_at===`${TODAY}T10:20:45+08:00`, 'fetched_at ' + q.quotes['2330'].fetched_at);
+  must(q.quotes['2317'].status==='DELAYED' && q.quotes['2317'].price===98.5, 'HH:MM:SS delayed rejected');
+  must((await p.innerText('[data-m="2317"]')).trim()==='—', 'HH:MM:SS delayed used in margin');
+  must((await priceOf(p,'2330')).includes('1,500'), 'price not shown');
+  must((await p.innerText('[data-m="2330"]')).trim()!=='—', 'margin missing for ok quote');
+  await p.context().close();
+  M.live = BATCH('ok',1600,{phase:'CLOSED',stale:false,closing:true,officialClose:{L:false,O:false},quotes:{2330:[1600,20,9999000,'13:30:00','ok','13:31:05']}});
+  p = await open(''); q = await quote(p);
+  must(q.quotes['2330'].price===1600 && q.quotes['2330'].status==='CLOSING', 'closing HH:MM:SS rejected');
+  await p.context().close();
+  M.live = BATCH('ok',1500,{at:null,quotes:{2330:[1500,20,1,'10:20:30','ok','10:20:45']}});
+  p = await open(''); q = await quote(p);
+  must(q.quotes['2330'].fetched_at===null, 'unknown source date guessed from current day');
+  await p.context().close();
+  for (const bad of ['25:00:00','10:61','9:30:00']) {
+    M.live = BATCH('ok',1500,{quotes:{2330:[1500,20,1,'10:20:30','ok',bad]}});
+    p = await open(''); q = await quote(p);
+    must(q.quotes['2330'].price===null, 'malformed fetch time accepted ' + bad);
+    await p.context().close();
+  }
 });
 
 await b.close();
