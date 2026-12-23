@@ -13,13 +13,12 @@ button,input,select{font-family:inherit}
 ::-webkit-scrollbar-thumb{background:rgba(120,130,140,.28);border-radius:3px}
 :hover::-webkit-scrollbar-thumb{background:rgba(150,160,170,.6)}
 .app{display:flex;height:100vh}
-.rail{width:64px;flex:0 0 64px;background:#0B0D0F;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
+.rail{width:72px;flex:0 0 72px;background:#0B0D0F;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
 .logo{font-weight:700;font-size:13px;color:var(--accent);margin-bottom:10px;letter-spacing:.04em}
-.railbtn{position:relative;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.railbtn{position:relative;width:62px;height:52px;flex-direction:column;gap:3px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .railbtn:hover{background:#1C2126;color:var(--text)}
 .railbtn.on{background:#22282E;color:var(--accent)}
-.railbtn .tip{display:none;position:absolute;left:52px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--text);color:var(--bg);font-size:12px;padding:6px 10px;border-radius:6px;z-index:60}
-.railbtn:hover .tip,.railbtn:focus-visible .tip{display:block}
+.railbtn .lb{font-size:11px;line-height:1.2;white-space:nowrap}
 main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;padding:14px 16px;overflow:hidden}
 .page{display:none;flex-direction:column;gap:10px;min-height:0;flex:1 1 auto}
 .page.on{display:flex}
@@ -260,7 +259,8 @@ table.tree{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
 .chip button{all:unset;cursor:pointer;color:var(--faint)}
 .chips input{all:unset;flex:1 1 60px;min-width:60px;font-size:12px;height:24px}
 .chips.ex .chip{background:#2E2222;color:#E6B3B3}
-.srcgrid{display:flex;flex-wrap:wrap;gap:8px 18px}
+.nsrc{display:flex;align-items:center;gap:7px;min-height:30px}.nsrc.off{color:var(--faint)}.nsagg{display:block;margin-top:8px}
+#pg-help>.stabs{flex:0 0 auto}
 .two{display:flex;gap:12px;flex:1 1 auto;min-height:0}
 .two > .l{flex:0 0 280px;overflow:auto}
 .two > .r{flex:1 1 auto;min-width:0;overflow:auto}
@@ -380,8 +380,7 @@ main{position:relative}
   .app{flex-direction:column;height:100%;height:100dvh;overflow:hidden}
   .rail{position:fixed;left:0;right:0;bottom:0;width:auto;height:calc(58px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-around;align-items:center;padding:4px 4px env(safe-area-inset-bottom);border-right:0;border-top:1px solid var(--line);z-index:70;gap:0}
   .rail .logo,.rail .spacer{display:none}
-  .railbtn{width:48px;height:46px}
-  .railbtn .tip{display:none !important}
+  .railbtn{flex:1 1 0;max-width:76px;height:50px}
   main{height:100%;height:100dvh;padding:calc(10px + env(safe-area-inset-top)) 10px calc(68px + env(safe-area-inset-bottom));overflow:hidden}
   header.ph{flex:0 0 auto}
   .show-m{display:inline-flex !important}

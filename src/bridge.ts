@@ -845,7 +845,7 @@ const terms = (a: string[], max = 5) => a.map((s) => s.replace(/[,，]/g, ' ').t
 
 /**
  * 新聞結果裡出現過的發布媒體（item.source，例如「經濟日報」）。/api/news/sources 只回聚合器（Google／Bing 新聞），
- * 每則新聞的 source 是媒體名稱，所以「停用來源」以媒體名稱為準：設定頁列出這裡收集到的名稱（＋已停用的），依名稱過濾。
+ * 每則新聞的 source 是媒體名稱，所以「停用來源」以媒體名稱為準：新聞頁列出這裡收集到的名稱（＋已停用的），依名稱過濾。
  */
 const mediaSeen = new Set<string>()
 
@@ -916,7 +916,7 @@ async function newsSourcesReply(): Promise<Reply> {
   let aggs: Json[]
   try { aggs = await aggregators() } catch (e) { return errReply(e) }
   const ns = newsSettings()
-  // 還沒看過任何新聞（例如直接打開設定頁）：先讀產業關鍵字組的新聞（與首頁相同的查詢，命中 5 分鐘快取就不打網路）
+  // 還沒看過任何新聞（例如停用後重新整理）：先讀產業關鍵字組的新聞（與首頁相同的查詢，命中 5 分鐘快取就不打網路）
   if (!mediaSeen.size && ns.groups.length) await Promise.allSettled(ns.groups.slice(0, 5).map((g) => fetchNews(g.kw, g.ex, 5)))
   const aggNames = new Set(aggs.map((a) => a.name as string))
   const names = [...mediaSeen].filter((n) => !aggNames.has(n)).sort((a, b) => a.localeCompare(b, 'zh-Hant'))

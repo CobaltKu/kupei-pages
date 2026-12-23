@@ -10,7 +10,7 @@ const results = [], errs = []
 const check = async (name, fn) => { try { const n = await fn(); results.push(['PASS', name, n || '']) } catch (e) { results.push(['FAIL', name, e.message.split('\n')[0]]) } }
 const must = (c, m) => { if (!c) throw new Error(m) }
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
-const PAGES = [['首頁', ''], ['個股（有明細）', '#/stock/2330/home'], ['個股（未評估）', '#/stock/1589/home'], ['自選', '#/watch'], ['新聞', '#/news'], ['新聞設定', '#/news-settings'], ['報告設定', '#/report-settings'], ['狀態', '#/status'], ['說明', '#/help']]
+const PAGES = [['首頁', ''], ['個股（有明細）', '#/stock/2330/home'], ['個股（未評估）', '#/stock/1589/home'], ['自選', '#/watch'], ['新聞', '#/news'], ['新聞設定舊連結', '#/news-settings'], ['報告設定', '#/report-settings'], ['狀態', '#/status'], ['說明', '#/help']]
 for (const [nm, w, h] of [['iPhone SE', 375, 667], ['iPhone 14', 390, 844], ['iPhone Pro Max', 430, 932]]) {
   const opts = { viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA }
   await check(`${nm}｜登入畫面：不橫向捲動、卡片不超出畫面、輸入框 ≥16px`, async () => {

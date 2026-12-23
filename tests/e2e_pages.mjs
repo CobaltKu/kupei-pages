@@ -61,7 +61,7 @@ await check('自選：加入、重新整理後仍在（本機）', async () => {
 await check('自選頁：近 20 日小圖', async () => {
   await p.waitForFunction(() => document.querySelectorAll('#w-body td[data-spark] svg').length > 0, null, { timeout: 20000 }); return ''
 })
-for (const [h, sel, label] of [['#/news-settings', '#pg-news-settings', '新聞設定'], ['#/report-settings', '#pg-report-settings', '報告設定'], ['#/status', '#pg-status', '狀態'], ['#/help', '#pg-help', '說明'], ['#/news', '#pg-news', '新聞']]) {
+for (const [h, sel, label] of [['#/news-settings', '#pg-news', '新聞設定舊連結（轉到新聞）'], ['#/report-settings', '#pg-report-settings', '報告設定'], ['#/status', '#hp-status', '狀態'], ['#/help', '#pg-help', '說明'], ['#/news', '#pg-news', '新聞']]) {
   await check(label + '頁可開啟、沒有 undefined', async () => {
     await p.goto(BASE + h); await p.waitForTimeout(1500)
     const t = await p.innerText(sel); must(t.length > 20 && !/undefined|NaN/.test(t), t.slice(0, 100)); return ''
@@ -69,7 +69,7 @@ for (const [h, sel, label] of [['#/news-settings', '#pg-news-settings', '新聞�
 }
 await check('狀態頁：版本、行情、儲存位置', async () => {
   await p.goto(BASE + '#/status'); await p.waitForTimeout(1200)
-  const t = await p.innerText('#pg-status'); must(/V0\.0\.|V3\.0\./.test(t) && /每日收盤/.test(t) && /這台瀏覽器/.test(t), t.slice(0, 200)); return ''
+  const t = await p.innerText('#hp-status'); must(/V0\.0\.|V3\.0\./.test(t) && /每日收盤/.test(t) && /這台瀏覽器/.test(t), t.slice(0, 200)); return ''
 })
 await check('新聞頁接上後端（不再顯示後端未承接）', async () => {
   await p.goto(BASE + '#/news'); await p.waitForTimeout(1500); const t = await p.innerText('#pg-news'); must(!/後端未承接|新聞擷取功能尚未提供/.test(t) && !/undefined|NaN/.test(t), t.slice(0, 120)); return ''

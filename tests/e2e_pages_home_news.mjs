@@ -79,7 +79,7 @@ for (const [nm, vp, mob] of [['桌機', D, false], ['手機', H, true]]) {
   })
   await check(`${nm}：既有超過 6 組不刪、只是不能再新增；沒有主題時提示`, async () => {
     const many = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, kw: ['詞' + i, '字' + i], ex: [] }))
-    let p = await open(vp, { groups: many, hash: '#/news-settings' }); must((await p.$$('#ns-groups .kwrow')).length === 8 && await p.isDisabled('#ns-add'), '設定頁'); await p.context().close()
+    let p = await open(vp, { groups: many, hash: '#/news' }); await p.click('#n-seg [data-nsedit]'); must((await p.$$('#ns-dlg .kwrow')).length === 8 && await p.isDisabled('#ns-dlg [data-nsadd]'), '調整主題'); await p.context().close()
     p = await open(vp, { groups: [] }); await toNews(p); must(/尚未設定產業新聞主題/.test(await p.innerText('#h-news')), '空狀態'); await p.context().close()
   })
 }

@@ -75,11 +75,11 @@ await check('惡意資料：自選群組選單與刪除確認', async () => {
   await go(p, '#/home'); await p.waitForSelector('#hr-2330 [data-menu]', { timeout: 30000 }); await p.click('#hr-2330 [data-menu]'); await p.waitForTimeout(300); await noInject(p)
   const n = await p.$$eval('.menu [data-setg]', (x) => x.length); must(n === 2, '選單群組數 ' + n); await p.click('.backdrop'); return ''
 })
-await check('惡意資料：新聞設定頁', async () => {
-  await go(p, '#/news-settings'); await noInject(p)
-  const t = await p.innerText('#ns-groups'); must(/<img/.test(t) && /ok/.test(t), '關鍵字應以文字顯示：' + t.slice(0, 80))
-  const del = await p.$$eval('#ns-groups [data-nsdel]', (x) => x.map((e) => e.dataset.nsdel)); must(del.join() === '2', '關鍵字組：' + del.join())
-  return ''
+await check('惡意資料：調整主題視窗', async () => {
+  await go(p, '#/news'); await p.click('#n-seg [data-nsedit]'); await noInject(p)
+  const t = await p.innerText('#ns-dlg'); must(/<img/.test(t) && /ok/.test(t), '關鍵字應以文字顯示：' + t.slice(0, 80))
+  const del = await p.$$eval('#ns-dlg [data-nsdel]', (x) => x.map((e) => e.dataset.nsdel)); must(del.join() === '2', '關鍵字組：' + del.join())
+  await p.click('#ns-dlg-x'); return ''
 })
 await check('惡意資料：報告設定頁', async () => {
   await go(p, '#/report-settings'); await noInject(p)
@@ -100,7 +100,7 @@ await check('結構錯誤的資料：退回預設、頁面正常', async () => {
   await go(q, '#/watch'); await noInject(q)
   const tabs = await q.$$eval('#w-tabs [data-tab]', (x) => x.map((e) => e.innerText))
   must(tabs.length === 1 && tabs[0].startsWith('自選1'), '群組：' + JSON.stringify(tabs))
-  await go(q, '#/news-settings'); must(/尚未建立關鍵字組/.test(await q.innerText('#ns-groups')), '新聞設定')
+  await go(q, '#/news'); await q.click('#n-seg [data-nsedit]'); must(/尚未建立關鍵字組/.test(await q.innerText('#ns-dlg')), '調整主題'); await q.click('#ns-dlg-x')
   await go(q, '#/report-settings'); await noInject(q)
   must(!q.errs.length, q.errs.join('；')); return ''
 })

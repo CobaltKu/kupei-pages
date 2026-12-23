@@ -17,13 +17,11 @@
 <div class="app">
 <nav class="rail" aria-label="主工作列">
 <div class="logo">KuPei</div>
-<button class="railbtn" data-go="#/home" aria-label="首頁"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tip">首頁：全市場排名</span></button>
-<button class="railbtn" data-go="#/watch" aria-label="自選群組"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="tip">自選群組</span></button>
-<button class="railbtn" data-go="#/news-settings" aria-label="新聞關鍵字設定"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span class="tip">新聞關鍵字設定</span></button>
-<button class="railbtn" data-go="#/report-settings" aria-label="公司報告設定"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span class="tip">公司報告設定</span></button>
-<button class="railbtn" data-go="#/status" aria-label="資料更新狀態"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span class="tip">資料更新狀態</span></button>
-<button class="railbtn" data-go="#/help" aria-label="說明"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg><span class="tip">說明：評分項目、代碼、估價參數</span></button>
-<button class="railbtn" data-acct="1" aria-label="帳號" title="帳號與雲端同步"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span class="tip">帳號</span><span class="acct-dot" id="acct-dot" hidden></span></button>
+<button class="railbtn" data-go="#/home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lb">首頁</span></button>
+<button class="railbtn" data-go="#/watch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="lb">自選</span></button>
+<button class="railbtn" data-go="#/report-settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span class="lb">報告設定</span></button>
+<button class="railbtn" data-go="#/help"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg><span class="lb">說明</span></button>
+<button class="railbtn" data-acct="1" title="帳號與雲端同步"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span class="lb">帳號</span><span class="acct-dot" id="acct-dot" hidden></span></button>
 </nav>
 <main>
 
@@ -145,27 +143,7 @@
 <div class="banner"><span>收錄區間：<b id="n-range"></b></span><span id="n-banner2"></span></div>
 <div class="newsgrid" id="n-grid">
 <div class="card main" id="n-main"></div>
-<div class="card side"><h2>彙整來源</h2><div id="n-src"></div><div class="placeholder">只顯示標題、發布媒體與原文連結（Google 新聞，Google 無法取得時改用 Bing 新聞），不保存原文全文。</div></div>
-</div>
-</section>
-
-<!-- ============ 新聞關鍵字設定 ============ -->
-<section class="page" id="pg-news-settings" aria-label="新聞關鍵字設定">
-<header class="ph"><h1>新聞關鍵字設定</h1><div class="grow"></div><span class="sub" id="ns-store">每日擷取一次（前一日 07:30–當日 07:30）；設定目前只存在這台瀏覽器</span></header>
-<div class="settings">
-<div class="card">
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2>產業新聞</h2><span class="sub">每組 2～5 個關鍵字，同一則新聞要命中其中至少 2 個不同關鍵字才收錄（只填 1 個不會產生新聞）；排除字只比對標題</span><span class="grow"></span><span class="sub">預設顯示區間</span><span class="seg" role="group" aria-label="產業新聞預設顯示區間" id="ns-span"></span><button class="btn" id="ns-add" data-nsadd="1">＋ 新增關鍵字組</button></div>
-<div class="kwrow hide-m" style="color:var(--muted);font-size:11px;border-bottom:1px solid var(--line2)"><span>組號</span><span>關鍵字（Enter 加入）</span><span>排除字</span><span></span></div>
-<div id="ns-groups"></div>
-</div>
-<div class="card">
-<div style="display:flex;align-items:center;gap:10px"><h2>個股新聞</h2><span class="sub">只列出目前在自選群組中的公司；公司名稱與代號自動帶入、不占名額，主題詞最多 10 個。收入條件：標題＋摘要命中「公司名稱或代號＋至少 1 個主題詞」，或沒命中公司名稱與代號但至少命中 2 個不同主題詞</span></div>
-<div id="ns-stocks"></div>
-</div>
-<div class="card">
-<div style="display:flex;align-items:center;gap:10px"><h2>新聞來源</h2><span class="sub">來源清單由後端維護，這裡只能停用</span></div>
-<div class="srcgrid" id="ns-src"></div>
-</div>
+<div class="card side"><h2>新聞媒體</h2><div class="sub">取消勾選，就不再顯示該媒體的新聞（首頁與個股頁同樣適用）</div><div id="n-src"></div><div class="placeholder">只列標題、RSS 摘要與原文連結，不保存全文。</div></div>
 </div>
 </section>
 
@@ -180,8 +158,9 @@
 
 <!-- ============ 說明 ============ -->
 <section class="page help" id="pg-help" aria-label="說明">
-<header class="ph"><h1>說明</h1><span class="sub">唯讀；評分項目取自交付資料的分數樹（名稱、分析目的、權重）</span><span class="grow"></span><label class="sr" for="hp-q">搜尋</label><input class="inp" id="hp-q" type="text" placeholder="搜尋 ID、英文或中文" style="width:220px"></header>
-<div class="tablewrap" style="padding:4px 16px 16px">
+<header class="ph"><h1>說明</h1><span class="sub hp-doc">唯讀；評分項目取自交付資料的分數樹（名稱、分析目的、權重）</span><span class="grow"></span><label class="sr" for="hp-q">搜尋</label><input class="inp hp-doc" id="hp-q" type="text" placeholder="搜尋 ID、英文或中文" style="width:220px"></header>
+<nav class="stabs" id="hp-tabs" aria-label="說明分頁"><button data-go="#/help">使用說明</button><button data-go="#/status">資料狀態</button></nav>
+<div class="tablewrap hp-doc" style="padding:4px 16px 16px">
 <section class="limits" id="hp-limits" aria-labelledby="hp-limits-h">
 <h2 id="hp-limits-h" style="margin:12px 0 6px">模型限制與回測結果（規格 <span id="hp-limits-ver">版本讀取中</span>）</h2>
 <p>目前分數為正式計算版本 <span id="hp-ver">版本讀取中</span> 的模型分數，<b>模型效度持續驗證中</b>。</p>
@@ -202,15 +181,12 @@
 <p class="muted" id="hp-vread">安全邊際是偏貴警示，不是買進訊號，正值不代表會上漲；中心值是模型估算，不是目標價。</p>
 <table class="plain"><thead><tr><th>參數</th><th>用途</th><th>定義</th><th>值</th><th>狀態</th><th>備註</th></tr></thead><tbody id="vp-body"></tbody></table>
 </div>
-</section>
-
-<section class="page" id="pg-status" aria-label="資料更新狀態">
-<header class="ph"><h1>資料更新狀態</h1></header>
-<div class="settings">
+<div class="settings" id="hp-status" hidden>
 <div class="card"><h2>正式資料</h2><div class="kv" id="st-kv"></div></div>
 <div class="card"><h2>資料來源</h2><div class="placeholder" id="st-src"></div></div>
 </div>
 </section>
+
 
 
 <div class="loading" id="loading" hidden><div class="spin" aria-hidden="true"></div><div>載入資料中…</div><div style="color:var(--faint);font-size:12px">載入完成前只有工作列可以操作</div></div>

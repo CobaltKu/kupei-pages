@@ -135,15 +135,15 @@ await check('狀態頁、說明頁、報告與新聞設定：不顯示內部備�
   const p = await open('#/status'); await p.waitForTimeout(1200)
   const st = await p.innerText('#st-kv')
   for (const bad of ['Codex', '待同步', '匯出方式待確認', '未開通時', 'manifest 雜湊', 'T13:30:00', 'PUBLISHED_UI']) must(!st.includes(bad), '狀態頁含「' + bad + '」')
-  await shot(p, 'status_desktop', '#pg-status')
+  await shot(p, 'status_desktop', '#hp-status')
   await go(p, '#/help', 1500)
   must(!/全市場估價交付後顯示/.test(await p.innerText('#vp-body')), '說明頁估價參數仍是舊說法')
   await p.evaluate(() => localStorage.setItem('kupei3_watch', JSON.stringify({ groups: [{ id: 1, name: '自選1', ids: ['2330'] }], cur: 1 })))
   await p.reload(); await p.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 40000 })
   await go(p, '#/report-settings', 1500)
   const rs = await p.innerText('#rs-panel'); must(!/inputs\/|reports\//.test(rs) && !/參考資料上傳尚未提供/.test(rs), '報告設定：' + rs.slice(0, 200))
-  await go(p, '#/news-settings', 800)
-  const ns = await p.innerText('#ns-store'); must(/Google／Bing 新聞/.test(ns), '新聞設定來源：' + ns)
+  await go(p, '#/news', 800)
+  const ns = await p.innerText('#n-banner2'); must(/Google／Bing 新聞|新聞尚未提供/.test(ns) && !/Codex|待核准/.test(ns), '新聞頁來源：' + ns)
   await go(p, '#/watch', 800)
   await p.click('[data-gmenu="1"]'); await p.click('[data-gdel="1"]')
   // 網站必須登入：一定是「同步到你的帳號」（2026-10-28 前未登入時是「只存在這台瀏覽器」）
@@ -165,6 +165,23 @@ await check('估價判讀提醒：個股頁與說明頁顯示「偏貴警示／�
   await m.evaluate(() => { document.getElementById('s-vmore').open = true }) // 判讀說明預設收合（C-36）
   must(want.test(await m.innerText('#s-vread')), '手機個股頁沒有判讀提醒')
 })
+
+/* 主選單（C-36 H3）：五項有名稱；資料狀態在說明頁、停用媒體在新聞頁 */
+for (const [nm, vp] of [['桌機', { width: 1280, height: 860 }], ['手機 390', { width: 390, height: 844 }], ['手機 320', { width: 320, height: 640 }]]) {
+  await check(nm + '：主選單五項都有名稱、不超出；資料狀態併入說明頁；舊連結轉到新聞頁', async () => {
+    const p = await open('', vp)
+    const r = await p.$$eval('.rail .railbtn', (x) => x.map((e) => { const l = e.querySelector('.lb'), a = e.getBoundingClientRect(), b = l.getBoundingClientRect(); return { t: l.innerText, fit: b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.bottom <= a.bottom && a.left >= 0 && a.right <= innerWidth && a.bottom <= innerHeight } }))
+    must(r.map((x) => x.t).join() === '首頁,自選,報告設定,說明,帳號' && r.every((x) => x.fit), JSON.stringify(r))
+    await p.click('.railbtn[data-go="#/help"]'); await p.waitForTimeout(300); must(await p.isVisible('#hp-codes') && await p.isVisible('#hp-q') && !(await p.isVisible('#hp-status')), '使用說明')
+    await p.click('#hp-tabs [data-go="#/status"]'); await p.waitForTimeout(200)
+    must(await p.isVisible('#st-kv') && !(await p.isVisible('#hp-codes')) && !(await p.isVisible('#hp-q')) && /資料計算版本/.test(await p.innerText('#st-kv')), '資料狀態')
+    must(await p.$eval('.railbtn[data-go="#/help"]', (e) => e.classList.contains('on')), '說明沒有亮起')
+    must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '橫向捲動')
+    await p.click('#hp-tabs [data-go="#/help"]'); await p.waitForTimeout(300); must(await p.isVisible('#hp-codes'), '切回說明')
+    await go(p, '#/news-settings', 600); must(/#\/news$/.test(p.url()) && await p.isVisible('#n-src'), '舊連結：' + p.url())
+    await p.context().close(); return ''
+  })
+}
 
 await b.close()
 for (const e of [...new Set(errs)]) results.push(['FAIL', '瀏覽器錯誤', e])

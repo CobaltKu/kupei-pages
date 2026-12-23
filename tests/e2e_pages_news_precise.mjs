@@ -72,13 +72,13 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
     await p.goto(BASE + '#/'); await p.waitForTimeout(1200)
     must(M.calls.length === 0 && /至少要 2 個關鍵字/.test(await text(p, '#pg-home')), '首頁：' + M.calls.length); await p.context().close()
   })
-  await check(`${label}：設定頁在只有 1 個詞的組別旁提示，補到 2 個詞後提示消失`, async () => {
-    reset(); const p = await open('#/news-settings', { groups: [{ id: 1, kw: ['半導體'], ex: [] }, { id: 2, kw: ['AI', '散熱'], ex: [] }] })
-    const warn = await p.$$eval('#ns-groups [role=status]', (x) => x.map((e) => e.innerText))
+  await check(`${label}：調整主題視窗在只有 1 個詞的組別旁提示，補到 2 個詞後提示消失`, async () => {
+    reset(); const p = await open('#/news/g1', { groups: [{ id: 1, kw: ['半導體'], ex: [] }, { id: 2, kw: ['AI', '散熱'], ex: [] }] }); await p.click('#n-seg [data-nsedit]')
+    const warn = await p.$$eval('#ns-dlg [role=status]', (x) => x.map((e) => e.innerText))
     must(warn.length === 1 && /只有 1 個關鍵字/.test(warn[0]) && /不會產生新聞/.test(warn[0]), '提示：' + JSON.stringify(warn))
-    must(/命中其中至少 2 個不同關鍵字/.test(await text(p, '#pg-news-settings')), '規則說明')
-    await p.fill('#ns-groups .kwrow:first-child input[data-chipadd]', 'AI'); await p.press('#ns-groups .kwrow:first-child input[data-chipadd]', 'Enter'); await p.waitForTimeout(300)
-    must((await p.$$('#ns-groups [role=status]')).length === 0, '補到 2 個詞後提示還在'); await p.context().close()
+    must(/要命中至少 2 個才收錄/.test(await text(p, '#ns-dlg')), '規則說明')
+    await p.fill('#ns-dlg .kwrow:first-child input[data-chipadd]', 'AI'); await p.press('#ns-dlg .kwrow:first-child input[data-chipadd]', 'Enter'); await p.waitForTimeout(300)
+    must((await p.$$('#ns-dlg [role=status]')).length === 0, '補到 2 個詞後提示還在'); await p.context().close()
   })
   await check(`${label}：後端回 400 NOT_ENOUGH_KEYWORDS → 顯示提示，不退回舊版 OR`, async () => {
     reset({ status: 400, errorCode: 'NOT_ENOUGH_KEYWORDS' }); const p = await open('#/news/g1', { groups: G2 })
@@ -91,12 +91,12 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
   })
 }
 await check('來源設定：科技新報是可停用的媒體；只有 Google／Bing 列為不能停用的聚合來源（2026-10-31）', async () => {
-  reset(); const p = await open('#/news-settings', { groups: G2 })
-  await p.waitForFunction(() => document.querySelectorAll('#ns-src input[data-nsrc]').length > 0, null, { timeout: 15000 })
-  const boxes = await p.$$eval('#ns-src input[data-nsrc]', (x) => x.map((e) => e.getAttribute('data-nsrc')))
+  reset(); const p = await open('#/news', { groups: G2 })
+  await p.waitForFunction(() => document.querySelectorAll('#n-src input[data-nsrc]').length > 0, null, { timeout: 15000 })
+  const boxes = await p.$$eval('#n-src input[data-nsrc]', (x) => x.map((e) => e.getAttribute('data-nsrc')))
   must(boxes.includes('科技新報'), '科技新報不在可停用清單：' + JSON.stringify(boxes))
   must(!boxes.includes('Google 新聞') && !boxes.includes('Bing 新聞'), '聚合來源不該能停用：' + JSON.stringify(boxes))
-  const t = await text(p, '#ns-src'); must(/Google 新聞/.test(t) && /Bing 新聞/.test(t), '聚合來源沒列出：' + t.slice(0, 200)); await p.context().close()
+  const t = await text(p, '#n-src'); must(/Google 新聞/.test(t) && /Bing 新聞/.test(t), '聚合來源沒列出：' + t.slice(0, 200)); await p.context().close()
 })
 const S1 = (kw, ex = []) => ({ 2330: { kw, ex } })
 const A_ITEM = { title: '台積電法說會釋出展望', url: 'https://news.example.com/s1', source: '經濟日報', media: '經濟日報', via: 'google', publishedAt: ago(4), summary: '', matchedKeywords: ['台積電', '法說會'] }
@@ -115,13 +115,12 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
     must(/2330 台積電｜法說會、外資/.test(t) && !/2330 台積電｜台積電/.test(t), '標題列只列主題詞：' + t.slice(0, 120))
     must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '不該橫向捲動'); await p.context().close()
   })
-  await check(`${label}：沒有主題詞（只有名稱、代號）→ 基本新聞：一般查詢後只留標題含公司名稱或（代號）者；設定頁同步說明`, async () => {
+  await check(`${label}：沒有主題詞（只有名稱、代號）→ 基本新聞：一般查詢後只留標題含公司名稱或（代號）者；標題列同步說明`, async () => {
     reset({ items: [A_ITEM, { ...B_ITEM, title: '外資買超（2330）一萬張' }, { ...B_ITEM, title: '電話 02-2330-1234 詐騙', url: 'https://news.example.com/s3' }, { ...B_ITEM, title: '價格（2330 元）', url: 'https://news.example.com/s5' }, { ...B_ITEM, title: '只提到先進製程', url: 'https://news.example.com/s4' }] })
     const p = await open('#/news/s2330', { groups: G2, stock: S1(['台積電', '2330'], ['謠言']) }, vp)
     const c = M.calls.filter((q) => !q.kind); must(c.length === 1 && !M.calls.some((q) => q.kind === 'stock') && c[0].q === '台積電,2330' && c[0].days === '5' && c[0].exclude === '謠言', '請求：' + JSON.stringify(M.calls))
     const t = await text(p, '#n-main'); must(t.includes('台積電法說會釋出展望') && t.includes('外資買超（2330）') && !t.includes('02-2330') && !t.includes('2330 元') && !t.includes('只提到先進製程'), '新聞頁：' + t.slice(0, 260))
-    await p.goto(BASE + '#/news-settings'); await p.waitForTimeout(1000)
-    const warn = await p.$$eval('#ns-stocks [role=status]', (x) => x.map((e) => e.innerText)); must(warn.length === 1 && /還沒有主題詞/.test(warn[0]), '設定頁：' + JSON.stringify(warn)); await p.context().close()
+    must(/未設定，顯示基本新聞/.test(t), '標題列：' + t.slice(0, 120)); await p.context().close()
   })
   await check(`${label}：後端回 NOT_ENOUGH_KEYWORDS／沒有符合收入條件的結果 → 對應說明，不退回舊版 OR`, async () => {
     reset({ status: 400, errorCode: 'NOT_ENOUGH_KEYWORDS' }); let p = await open('#/news/s2330', { groups: G2, stock: S1(['法說會']) }, vp)
@@ -131,14 +130,14 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
     must(M.calls.every((q) => q.kind), '不該送舊版：' + JSON.stringify(M.calls)); await p.context().close()
   })
 }
-await check('設定頁：個股主題詞最多 10 個（名稱、代號不占名額）；送出最多 10 個', async () => {
+await check('調整主題視窗：個股主題詞最多 10 個（名稱、代號不占名額）；送出最多 10 個', async () => {
   const ten = ['詞一', '詞二', '詞三', '詞四', '詞五', '詞六', '詞七', '詞八', '詞九', '詞十']
-  reset({ items: [A_ITEM] }); const p = await open('#/news-settings', { groups: G2, stock: S1(['台積電', '2330', ...ten]) })
-  const row = await p.$eval('#ns-stocks .kwrow', (e) => ({ chips: e.querySelectorAll('.chips:first-of-type .chip').length, full: /已達 12 個/.test(e.innerText) })); must(row.chips === 12 && row.full, '10 個主題詞＋名稱代號應已滿：' + JSON.stringify(row))
-  must((await p.$$('#ns-stocks .kwrow [data-chipadd^="kw|"]')).length === 0, '已滿不該再有輸入框')
-  await p.click('#ns-stocks .kwrow .chip:nth-of-type(3) button'); await p.waitForTimeout(300)
-  must((await p.$$('#ns-stocks .kwrow [data-chipadd^="kw|"]')).length === 1, '刪一個後可再加')
-  await p.goto(BASE + '#/news/s2330'); await p.waitForTimeout(1200)
+  reset({ items: [A_ITEM] }); const p = await open('#/stock/2330/home', { groups: G2, stock: S1(['台積電', '2330', ...ten]) }); await p.evaluate(() => document.getElementById('s-news').scrollIntoView()); await p.click('[data-nstopic="2330"]')
+  const row = await p.$eval('#ns-dlg-b .field', (e) => ({ chips: e.querySelectorAll('.chip').length, full: /已達 12 個/.test(e.innerText) })); must(row.chips === 12 && row.full, '10 個主題詞＋名稱代號應已滿：' + JSON.stringify(row))
+  must((await p.$$('#ns-dlg [data-chipadd^="kw|"]')).length === 0, '已滿不該再有輸入框')
+  await p.click('#ns-dlg .chip:nth-of-type(3) button'); await p.waitForTimeout(300)
+  must((await p.$$('#ns-dlg [data-chipadd^="kw|"]')).length === 1, '刪一個後可再加')
+  await p.goto(BASE + '#/news/s2330'); await p.waitForTimeout(3000) // 個股新聞停留 1.5 秒才查
   const c = M.calls.filter((q) => q.kind === 'stock'); must(c.length >= 1 && c[c.length - 1].topics.split(',').length === 9, '送出：' + JSON.stringify(c.map((q) => q.topics))); await p.context().close()
 })
 await check('個股頁：新聞卡寫主題詞、不重複寫名稱代號；科技新報可停用、Google／Bing 只列出', async () => {
@@ -146,8 +145,8 @@ await check('個股頁：新聞卡寫主題詞、不重複寫名稱代號；科�
   await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('s-news').scrollIntoView())
   await p.waitForFunction(() => /命中/.test(document.getElementById('s-news')?.innerText || ''), null, { timeout: 15000 })
   const t = await text(p, '#s-news'); must(/主題詞：法說會、外資/.test(t) && !/關鍵字：/.test(t), '卡片：' + t.slice(0, 160))
-  await p.goto(BASE + '#/news-settings'); await p.waitForTimeout(1500)
-  const boxes = await p.$$eval('#ns-src input[data-nsrc]', (x) => x.map((e) => e.closest('label').innerText.trim()))
+  await p.goto(BASE + '#/news'); await p.waitForTimeout(1500)
+  const boxes = await p.$$eval('#n-src input[data-nsrc]', (x) => x.map((e) => e.closest('label').innerText.trim()))
   must(boxes.some((n) => n.includes('科技新報')) && !boxes.some((n) => /Google|Bing/.test(n)), '可停用清單：' + JSON.stringify(boxes))
   await p.context().close()
 })
