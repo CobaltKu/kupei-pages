@@ -160,7 +160,7 @@ tr.dropbefore td{box-shadow:inset 0 2px 0 var(--accent)}
 .xbtn:hover{color:var(--up);background:#2A2020}
 /* stock page */
 /* 個股頁（C-36，2026-12-23）：總覽＋評分明細兩個分頁，整頁只有一個直向捲動區 */
-#pg-stock{overflow-y:auto;overflow-x:hidden}
+#pg-stock{position:relative;overflow-y:auto;overflow-x:hidden} /* relative：.sr 隱藏文字留在捲動區內，不撐高 main */
 #pg-stock>*{flex:0 0 auto;width:100%;max-width:1280px;margin-left:auto;margin-right:auto}
 .scol{display:flex;flex-direction:column;gap:12px;min-width:0}
 .scol:empty{display:none}

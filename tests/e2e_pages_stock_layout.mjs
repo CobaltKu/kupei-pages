@@ -97,6 +97,8 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機 39
     const rk = await text(p, '#s-risk'); must(/單季營收年減一成/.test(rk) && !/資料時效/.test(rk), '風險：' + rk)
     must(await p.evaluate(() => !window.__x && !document.querySelector('#s-repmain img')), 'XSS')
     must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('pg-stock').scrollWidth <= document.getElementById('pg-stock').clientWidth), '橫向捲動')
+    const mv = await p.evaluate(() => { const m = document.querySelector('main'); document.getElementById('s-news').scrollIntoView(); document.getElementById('s-repcard').scrollIntoView({ block: 'center' }); return [m.scrollTop, m.scrollHeight - m.clientHeight] })
+    must(mv[0] === 0 && mv[1] === 0, '外層 main 不該能被捲動（下方會留白捲不回來）：' + mv)
     await p.context().close()
   })
   await check(`${label}：點大項格切到評分明細並展開；去看全文再回來保留分頁`, async () => {
