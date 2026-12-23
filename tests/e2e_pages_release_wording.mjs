@@ -37,15 +37,16 @@ const all = (p) => p.evaluate(() => document.body.innerText)
 const html = (p, sel) => p.evaluate((s) => document.querySelector(s)?.innerText || '', sel)
 
 for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（iPhone 14）', { width: 390, height: 844 }]]) {
-  await check(`${label}：首頁橫幅與頁尾寫「正式計算版本 V3.0.30」「模型分數」，沒有「試算」`, async () => {
+  await check(`${label}：首頁不再有說明橫幅與隱藏勾選（C-36），頁尾寫「模型分數」，沒有「試算」`, async () => {
     const p = await open('#/', vp)
-    const bn = await html(p, '#h-banner'), ft = await html(p, '#h-mfoot')
-    must(/正式計算版本 V3\.0\.30/.test(bn) && /不是投資建議/.test(bn) && /模型效度持續驗證中/.test(bn), '橫幅：' + bn.slice(0, 160))
+    const ft = await html(p, '#h-mfoot')
+    must((await p.$$('#h-banner, #h-hideveto, #h-hidetrend')).length === 0, '首頁仍有橫幅或隱藏勾選')
+    if (vp.width > 720) must(/不是投資建議/.test(await html(p, '#h-note')), '桌機標題下沒有使用限制')
     must(/模型分數/.test(ft), '頁尾：' + ft.slice(0, 160))
     must(!/試算/.test(await all(p)), '首頁還有「試算」：' + (await all(p)).match(/.{0,20}試算.{0,20}/)?.[0])
     must(!/已完全驗證|驗證完成|已驗證完成/.test(await all(p)), '不得寫成已完全驗證'); await p.context().close()
   })
-  await check(`${label}：說明頁寫「正式計算版本」「模型分數」，保留效度驗證中（非投資建議改由首頁橫幅交代，CoKu 2026-12-09），分數說明不再是「試算分數」`, async () => {
+  await check(`${label}：說明頁寫「正式計算版本」「模型分數」，保留效度驗證中（「不是投資建議」改在桌機首頁標題下，說明頁依 CoKu 2026-12-09 不列），分數說明不再是「試算分數」`, async () => {
     const p = await open('#/help', vp)
     const t = await all(p)
     must(/目前分數為正式計算版本 V3\.0\.30 的模型分數/.test(t) && /模型效度持續驗證中/.test(t), '說明頁：' + t.slice(t.indexOf('模型限制'), t.indexOf('模型限制') + 160))

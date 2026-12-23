@@ -121,7 +121,24 @@ tr.flash td{background:#5A3A1E !important}
 .modal{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(380px,92vw);background:#1F2429;border:1px solid #3A4149;border-radius:12px;padding:16px;z-index:95;box-shadow:0 10px 40px rgba(0,0,0,.55)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:12px;z-index:100;display:none;align-items:center;gap:12px}
 .toast button{all:unset;cursor:pointer;color:#B35B12;font-weight:700}
-.newsbox{flex:0 0 200px;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-content:start}
+/* 首頁產業新聞（C-36） */
+.hnews{flex:0 0 min(236px,32vh);min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.hnhd{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.hnhd h2{white-space:nowrap}
+.pills{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pills button{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;border:1px solid var(--line2);border-radius:20px;padding:3px 11px;font-size:12px;color:var(--text2);white-space:nowrap}
+.pills button.on{background:var(--accent);border-color:var(--accent);color:#1A1208;font-weight:700}
+.pills button:focus-visible,.hview button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.hnlist{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 24px;padding:2px 14px 10px;align-content:start}
+.hart{min-width:0;padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.hart a{color:var(--text);text-decoration:none;font-weight:500;line-height:1.5}.hart a:hover{color:var(--accent2);text-decoration:underline}
+.hnlist .placeholder,.hnwide{grid-column:1/-1;padding-top:7px}
+.htitle{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hview{display:none}
+.backdrop.dim{background:rgba(0,0,0,.55)}
+.modal.nsdlg{top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);max-height:86vh;max-height:86dvh;overflow:auto}
+.nsdlghd,.nsdlgft{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.nsdlgft{padding-top:12px}
 .card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .kw{color:var(--accent);font-weight:500}
 .newsitem{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--text2)}
@@ -318,12 +335,12 @@ main{position:relative}
 .madd{flex:0 0 38px;height:34px;margin-right:8px}
 .mfoot{display:none;font-size:9px;line-height:1.3;color:var(--faint);font-family:"IBM Plex Mono",Consolas,monospace;padding:2px 2px 0;overflow-wrap:anywhere;opacity:.8}
 .nb{white-space:nowrap}
-.mnews,.mbasis{display:none;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:12px}
-.mnews>summary,.mbasis>summary{cursor:pointer;padding:8px 10px;color:var(--text2);list-style:none;display:flex;gap:8px;align-items:center}
-.mnews>summary::-webkit-details-marker,.mbasis>summary::-webkit-details-marker{display:none}
-.mnews>summary::before,.mbasis>summary::before{content:'▶';font-size:9px;color:var(--faint)}
-.mnews[open]>summary::before,.mbasis[open]>summary::before{content:'▼'}
-.mnews .body,.mbasis .body{padding:0 10px 10px;display:flex;flex-direction:column;gap:6px}
+.mbasis{display:none;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:12px}
+.mbasis>summary{cursor:pointer;padding:8px 10px;color:var(--text2);list-style:none;display:flex;gap:8px;align-items:center}
+.mbasis>summary::-webkit-details-marker{display:none}
+.mbasis>summary::before{content:'▶';font-size:9px;color:var(--faint)}
+.mbasis[open]>summary::before{content:'▼'}
+.mbasis .body{padding:0 10px 10px;display:flex;flex-direction:column;gap:6px}
 .mbasis .body{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;color:var(--faint);line-height:1.6}
 @media (max-width:720px){
   html,body{height:100%;height:100dvh;overflow:hidden}
@@ -370,13 +387,35 @@ main{position:relative}
   #pg-stock header.ph h1{font-size:16px}
   .hide-m{display:none !important}
   .grid .fz,.grid .jr{position:static}
-  .legend,.newsbox{display:none}
+  .legend{display:none}
   .split,.newsgrid,.two{flex-direction:column;overflow:auto}
   .vrow{grid-template-columns:repeat(3,minmax(0,1fr))}
   .vrow .v{font-size:12px}
-  .mnews,.mbasis{display:block}
+  .mbasis{display:block}
   .mfoot{display:block}
   #pg-home{gap:6px}
+  /* 首頁「排名／產業新聞」切換（C-36）：一次只顯示一種內容，仍只有一個捲動區 */
+  .hview{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--surface2);border:1px solid var(--line2);border-radius:10px}
+  .hview button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;min-height:38px;line-height:38px;border-radius:7px;font-size:15px;color:var(--text2)}
+  .hview button.on{background:var(--accent);color:#1A1208;font-weight:700}
+  #pg-home header.ph{gap:6px 8px}
+  #pg-home .htitle h1,#pg-home .htitle.dflt{display:none}
+  #pg-home .htitle{flex:1 0 100%}
+  #pg-home #h-msort{order:-1;flex:0 1 auto;min-width:0;max-width:44%}
+  #pg-home .srch{flex:1 1 0;min-width:0}
+  #pg-home .srch .inp{flex:1 1 0;width:0 !important;min-width:0}
+  #pg-home #h-msg:empty{display:none}
+  #pg-home header.ph>.grow{display:none}
+  #pg-home .meta{flex:1 0 100%;align-items:stretch}
+  #pg-home .meta .row{justify-content:space-between}
+  #pg-home:not([data-view=news]) .hnews{display:none}
+  #pg-home[data-view=news]>:not(.hview):not(.hnews){display:none !important}
+  .hnews{flex:1 1 0}
+  .hnhd{flex-wrap:wrap}.hnhd h2{display:none}
+  .hnhd .pills{flex:1 0 100%}.pills button{padding:7px 13px;font-size:13px}
+  .hnhd .seg button{padding:7px 14px;font-size:13px}.hnhd .btn{min-height:34px}
+  .nsdlg .kwrow{grid-template-columns:minmax(0,1fr) auto}.nsdlg .kwrow>.chips{grid-column:1/-1}.nsdlg .kwrow>span:last-child{grid-row:1;grid-column:2}
+  .hnlist{grid-template-columns:minmax(0,1fr)}.hart a{font-size:15px}
   .loading{z-index:65}
   #pg-stock .split>.right{display:contents}
   #s-valcard{order:1}#s-reccard{order:1}#pg-stock .split>.left{order:2}#s-repcard{order:3}#s-qcard{order:4}#s-news{order:5}

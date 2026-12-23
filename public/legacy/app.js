@@ -114,9 +114,11 @@ function cleanW(raw){
   return {groups:groups,cur:groups.some(function(g){return g.id===raw.cur;})?raw.cur:groups[0].id};
 }
 function cleanKw(o,max){return {kw:strList(o&&o.kw,max),ex:strList(o&&o.ex,5)};}
+var NSGMAX=6; /* 產業新聞主題上限（C-36，2026-12-23）：後端沒命中快取的新聞查詢每分鐘最多 6 次，一組算一次；既有超過的不刪，只是不能再新增 */
+function nsSpanOf(v){return v===5?5:3;} /* 預設顯示區間只有 3／5 天（C-36）；舊的 1 天改為 3 天 */
 function cleanNS(raw){
-  var ns={span:1,groups:[],stock:{}};if(!isObj(raw))return ns;
-  if(raw.span===1||raw.span===3)ns.span=raw.span;
+  var ns={span:3,groups:[],stock:{}};if(!isObj(raw))return ns;
+  ns.span=nsSpanOf(raw.span);
   var gids={};(Array.isArray(raw.groups)?raw.groups:[]).forEach(function(g){if(!isObj(g)||!isGid(g.id)||gids[g.id])return;gids[g.id]=1;var k=cleanKw(g,5);ns.groups.push({id:g.id,kw:k.kw,ex:k.ex});});
   if(isObj(raw.stock))Object.keys(raw.stock).forEach(function(id){if(isSid(id)&&isObj(raw.stock[id]))ns.stock[id]=cleanKw(raw.stock[id],12);});
   if(raw.disabled!=null)ns.disabled=strList(raw.disabled,200,100);
@@ -226,8 +228,8 @@ document.addEventListener('click',function(e){
 },true);
 
 /* ---------- 新聞與報告設定 ---------- */
-function newsValue(){return {industry_default_window_days:NS.span||1,industry_groups:NS.groups.map(function(g,i){return {id:g.id,keywords:g.kw,excludes:g.ex,position:i};}),disabled_sources:NS.disabled||[]};}
-function newsFromServer(r){SRV.nsVer=r.version;var v=r.value||{};NS.span=v.industry_default_window_days||1;NS.disabled=v.disabled_sources||[];NS.groups=(v.industry_groups||[]).slice().sort(function(a,b){return (a.position||0)-(b.position||0);}).map(function(g){return {id:g.id,kw:g.keywords||[],ex:g.excludes||[]};});SRV.savedNews=JSON.stringify(newsValue());}
+function newsValue(){return {industry_default_window_days:nsSpanOf(NS.span),industry_groups:NS.groups.map(function(g,i){return {id:g.id,keywords:g.kw,excludes:g.ex,position:i};}),disabled_sources:NS.disabled||[]};}
+function newsFromServer(r){SRV.nsVer=r.version;var v=r.value||{};NS.span=nsSpanOf(v.industry_default_window_days);NS.disabled=v.disabled_sources||[];NS.groups=(v.industry_groups||[]).slice().sort(function(a,b){return (a.position||0)-(b.position||0);}).map(function(g){return {id:g.id,kw:g.keywords||[],ex:g.excludes||[]};});SRV.savedNews=JSON.stringify(newsValue());}
 function loadStockNews(id,force){
   if(SRV.mode!=='server'||(!force&&(SRV.stockVer[id]!=null||SRV.stockLoading[id])))return;
   SRV.stockLoading[id]=true;
@@ -319,7 +321,7 @@ function doImport(){
       else{var before=W.groups.map(function(x){return x.id;});
         srvWrite('POST','/watchlist/groups',{name:String(g.name||'自選').slice(0,12)},{ver:SRV.wver,idem:'import-'+imp+'-'+g.id,onFail:function(){fail++;next();},onConflict:function(){reloadW(next);}},function(w){wFromServer(w);var ng=W.groups.filter(function(x){return before.indexOf(x.id)<0;})[0]||W.groups.filter(function(x){return x.name===g.name;})[0];if(ng)addAll(ng.id);else next();});}
     });});
-  if(L.n&&L.n.groups&&L.n.groups.length)steps.push(function(next){NS.groups=L.n.groups.map(function(g){return {id:g.id,kw:g.kw||[],ex:g.ex||[]};});NS.span=L.n.span||1;
+  if(L.n&&L.n.groups&&L.n.groups.length)steps.push(function(next){NS.groups=L.n.groups.map(function(g){return {id:g.id,kw:g.kw||[],ex:g.ex||[]};});NS.span=nsSpanOf(L.n.span);
     srvWrite('PUT','/settings/news',newsValue(),{ver:SRV.nsVer,onFail:function(){fail++;next();},onConflict:next},function(res){newsFromServer(res);next();});});
   steps.push(function(next){Object.keys((L.n&&L.n.stock)||{}).forEach(function(id){if(groupOf(id)&&L.n.stock[id]){loadStockNews(id,true);}});setTimeout(function(){Object.keys((L.n&&L.n.stock)||{}).forEach(function(id){if(groupOf(id)&&SRV.stockVer[id]!=null)NS.stock[id]={kw:L.n.stock[id].kw||[],ex:L.n.stock[id].ex||[]};});saveNS();next();},800);});
   (function run(i){if(i>=steps.length){if(!fail)lsSet(LS+'imported',new Date().toISOString());importBanner();reRender();toast(fail?'匯入完成，但有 '+fail+' 項失敗；可再按一次匯入（不會重複新增）':'已匯入這台瀏覽器的自選與設定（'+done+' 家）');return;}steps[i](function(){run(i+1);});})(0);
@@ -490,7 +492,7 @@ document.addEventListener('click',function(e){
   if(d.qrestore){qWrite('POST','/'+encodeURIComponent(d.qrestore)+'/restore',null,null,'已恢復');return;}
   if(t.id==='q-showdel'){QS.showDel=!QS.showDel;qRender();return;}
 });
-if(SB&&SB.watch&&SB.watch.ok){SRV.mode='server';SRV.auth=!!(SB.auth&&SB.auth.ok&&SB.auth.data.authenticated);W=null;wFromServer(SB.watch.data);NS={span:1,groups:[],stock:{}};RS={};if(SB.news&&SB.news.ok)newsFromServer(SB.news.data);}
+if(SB&&SB.watch&&SB.watch.ok){SRV.mode='server';SRV.auth=!!(SB.auth&&SB.auth.ok&&SB.auth.data.authenticated);W=null;wFromServer(SB.watch.data);NS={span:3,groups:[],stock:{}};RS={};if(SB.news&&SB.news.ok)newsFromServer(SB.news.data);}
 function groupOf(id){for(var i=0;i<W.groups.length;i++)if(W.groups[i].ids.indexOf(id)>=0)return W.groups[i];return null;}
 function watchIds(){var o=[];W.groups.forEach(function(g){o=o.concat(g.ids);});return o;}
 function stockKw(id){var r=BYID[id];if(!NS.stock[id])NS.stock[id]={kw:[r.name,r.id],ex:[]};return NS.stock[id];}
@@ -533,11 +535,10 @@ function badges(r,c){
 function rankTxt(r){return !r.assessed?'未評估':(r.rank==null?'NR':esc(r.rank));}
 
 /* ================= HOME ================= */
-var HS={key:'total',dir:'desc',list:[],flash:null,sel:null,hideVeto:false,hideTrend:false};
+var HS={key:'total',dir:'desc',list:[],flash:null,sel:null};
 var hTok=0;
 /* I1：先分組再排序：已評估且可排名 → NR → 未評估；未評估組固定依代號 */
 function grp(r){return !r.assessed?2:(r.rank==null?1:0);}
-function isTrend(r){return r.p2cat==='TREND'||r.p2cat==='TREND_AND_DATA';}
 function hSorted(){
   var key=HS.key,dir=HS.dir==='desc'?1:-1;
   function val(r){
@@ -546,7 +547,7 @@ function hSorted(){
     if(key==='margin')return margin(sim(r.id));
     var m=r.maj[+key.slice(1)];return (m.st==='TRIAL_SCORE'||m.st==='POLICY_SCORE')?m.s:null;
   }
-  return MARKET.filter(function(r){return !(HS.hideVeto&&r.veto)&&!(HS.hideTrend&&isTrend(r));}).sort(function(x,y){
+  return MARKET.slice().sort(function(x,y){
     var gx=grp(x),gy=grp(y);if(gx!==gy)return gx-gy;
     if(gx===2)return x.id<y.id?-1:1;
     var a=val(x),b=val(y);
@@ -636,12 +637,12 @@ function mSortOpts(){
   var o=[['total','總名次'],['price',pxLabel()],['margin','安全邊際']].concat(MAJ.map(function(l,k){return ['m'+k,l];}));
   $('h-msort').innerHTML=o.map(function(x){return '<option value="'+x[0]+'"'+(HS.key===x[0]?' selected':'')+'>排序：'+esc(x[1])+'</option>';}).join('');
 }
-function hSig(){return [HS.key,HS.dir,HS.hideVeto,HS.hideTrend,!!HS.wide,isM(),EX.stale,EX.fail,QT.v,JSON.stringify(W.groups)].join('|');}
+function hSig(){return [HS.key,HS.dir,!!HS.wide,isM(),EX.stale,EX.fail,QT.v,JSON.stringify(W.groups)].join('|');}
 function hRender(done){
   HS.list=hSorted();HS.sig=hSig();HS.pxl=pxLabel();
   var key=HS.key;
   $('h-sort').textContent=key==='total'?'排序：總名次':'排序：'+(key==='price'?pxLabel():key==='margin'?'安全邊際':MAJ[+key.slice(1)])+(HS.dir==='desc'?'，高 → 低':'，低 → 高')+(key==='margin'&&HS.dir==='desc'?'｜提醒：安全邊際是偏貴警示，不是買進訊號，正值不代表會上漲':'');
-  $('h-reset').hidden=key==='total';
+  $('h-reset').hidden=key==='total';$('h-titlebox').classList.toggle('dflt',key==='total');
   $('h-err').hidden=!EX.fail;$('h-wrap').style.visibility=EX.fail?'hidden':'';$('h-mlist').style.visibility=EX.fail?'hidden':'';
   if(EX.fail){$('h-wrap').style.display='none';$('h-mlist').style.display='none';}else{$('h-wrap').style.display='';$('h-mlist').style.display='';}
   var tok=++hTok,i=120,html,body;
@@ -725,7 +726,7 @@ function hJump(){
   var exact=all.filter(function(r){return r.id.toLowerCase()===q;})[0];
   var shown=HS.list.filter(function(r){return all.indexOf(r)>=0;}),hit=exact?(shown.indexOf(exact)>=0?exact:null):shown[0];
   if(exact&&!hit)all=[exact];
-  if(!hit){var f=all[0];$('h-msg').textContent=f.id+' '+f.name+(f.fin?'：本模型不適用金融保險業':(HS.hideTrend&&isTrend(f)?'：已被「隱藏趨勢惡化需複核」篩掉':'：已被「隱藏資格否決」篩掉'));return;}
+  if(!hit){var f=all[0];$('h-msg').textContent=f.id+' '+f.name+(f.fin?'：本模型不適用金融保險業':'：不在全市場排名中');return;}
   $('h-msg').textContent=exact||shown.length<2?'':'找到 '+shown.length+' 筆，已跳到第一筆：'+hit.id+' '+hit.name;HS.flash=hit.id;
   var pre=isM()?'mr-':'hr-';if(isM())MX.open[hit.id]=true;
   function go(){var el=$(pre+hit.id);if(el)hScrollTo(el);hHomeTop();clearTimeout(HS.flashT);HS.flashT=setTimeout(function(){HS.flash=null;var e=$(pre+hit.id);if(e)e.classList.remove('flash');},1600);} /* 連續搜尋：上一次的計時器不能提早清掉這次的標示 */
@@ -733,24 +734,48 @@ function hJump(){
   if(cur){if(isM())cur.outerHTML=mRow(hit);var el=$(pre+hit.id);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');go();}
   else hRender(go);
 }
-/* 產業新聞 1 天／3 天（V1.0 C3a）；新聞管線（T9）與來源白名單（J4）未交付前不顯示佔位內容 */
+/* 產業新聞 3 天／5 天（C-36，2026-12-23；原 1／3 天為 V1.0 C3a）；新聞管線（T9）與來源白名單（J4）未交付前不顯示佔位內容 */
 var NV={span:null};
-function nSpan(){if(NV.span==null)NV.span=NS.span||1;return NV.span;}
-function segHtml(){var v=nSpan();return '<span class="seg" role="group" aria-label="產業新聞顯示區間"><button data-nspan="1" class="'+(v===1?'on':'')+'" aria-pressed="'+(v===1)+'">1 天</button><button data-nspan="3" class="'+(v===3?'on':'')+'" aria-pressed="'+(v===3)+'">3 天</button></span>';}
+function nSpan(){if(NV.span==null)NV.span=nsSpanOf(NS.span);return NV.span;}
+function segHtml(){var v=nSpan();return '<span class="seg" role="group" aria-label="產業新聞顯示區間">'+[3,5].map(function(d){return '<button data-nspan="'+d+'" class="'+(v===d?'on':'')+'" aria-pressed="'+(v===d)+'">'+d+' 天</button>';}).join('')+'</span>';}
 var NEWS_OFF='新聞擷取尚未開通（新聞管線與來源白名單待核准）。';
 document.addEventListener('click',function(e){var t=e.target.closest('[data-nspan]');if(!t)return;NV.span=+t.dataset.nspan;if(curPage==='news')nRender(NP.kw);else hNews();});
-function hMNews(){
-  var gs=NS.groups;$('h-mnews-s').textContent='產業新聞（'+gs.length+' 組｜'+nSpan()+' 天）';
-  $('h-mnews-b').innerHTML='<div class="nhead">顯示區間 '+segHtml()+'</div>'+(gs.length?gs.map(function(g){
-    return '<div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px"><span class="kw" style="color:var(--text2)">'+esc(g.kw.join('、')||'（尚未設定關鍵字）')+'</span><span class="placeholder">'+NEWS_OFF+'</span></div>';
-  }).join(''):'<span class="placeholder">尚未設定產業新聞關鍵字組，可到「新聞關鍵字設定」新增。</span>');
+/* 首頁產業新聞（C-36）：一份依時間排序的清單，用主題鈕切換；手機以「排名／產業新聞」切換，桌機在清單下方 */
+var HV={g:'all'};
+function hNewsName(g,i){return g.kw.slice(0,2).join('、')||'未設定主題 '+(i+1);}
+function hArt(a){
+  var u=safeUrl(a.url),t=esc(a.title);
+  return '<div class="hart">'+(u!=='#'?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+t+'</a>':'<span title="連結不是 https，不提供開啟">'+t+'</span>')+
+    '<div class="sub">'+esc(tpTime(a.published_at_taipei||a.published_at_utc))+'｜'+esc(a.source_name||a.source_id||'')+(a.via?'（經'+esc(VIA_ZH[a.via]||a.via)+'）':'')+(a.matched_keywords&&a.matched_keywords.length?'｜命中：'+esc(a.matched_keywords.join('、')):'')+'</div></div>';
 }
 function hNews(){
-  hMNews();
-  $('h-nhead').innerHTML='產業新聞顯示區間 '+segHtml()+'<span>'+(PAGES?'近 '+nSpan()+' 天（依新聞發布時間）':nSpan()===3?'近 3 天（前三日 07:30 – 今日 07:30）':'當日（前一日 07:30 – 今日 07:30）')+'；預設值可在「新聞關鍵字設定」調整</span>';
-  $('h-news').innerHTML=NS.groups.map(function(g){
-    return '<div class="card"><div style="display:flex;align-items:baseline;gap:8px;min-width:0"><h2 style="white-space:nowrap">產業新聞</h2><span class="kw" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">｜'+esc(g.kw.join('、')||'（尚未設定關鍵字）')+'</span></div><div class="placeholder">'+NEWS_OFF+'</div><a href="#/news/g'+esc(g.id)+'" style="font-size:12px;align-self:flex-start">新聞頁</a></div>';
-  }).join('')||'<div class="placeholder">尚未設定產業新聞關鍵字組，可到「新聞關鍵字設定」新增。</div>';
+  $('h-seg').innerHTML=segHtml();
+  var gs=NS.groups,box=$('h-news');
+  if(!NEWS_ON||!gs.length){$('h-pills').innerHTML='';$('h-ncount').textContent='';box.innerHTML='<div class="placeholder">'+(NEWS_ON?'尚未設定產業新聞主題，按「調整主題」新增。':NEWS_OFF)+'</div>';return;}
+  if(HV.g!=='all'&&!gs.some(function(g){return String(g.id)===HV.g;}))HV.g='all';
+  var rows=gs.map(function(g,i){return {id:String(g.id),name:hNewsName(g,i),full:g.kw.join('、'),c:indNews(g,function(){if(curPage==='home')hNews();})};});
+  function merge(list){var seen={},out=[];list.forEach(function(r){if(r.c.loading||!r.c.r.ok)return;((r.c.r.data||{}).articles||[]).forEach(function(x){var k=safeUrl(x.url)!=='#'?x.url:x.title;if(seen[k])return;seen[k]=1;out.push(x);});});
+    return out.sort(function(x,y){return (Date.parse(y.published_at_utc)||0)-(Date.parse(x.published_at_utc)||0);});}
+  var all=merge(rows),busy=rows.some(function(r){return r.c.loading;});
+  $('h-ncount').textContent=busy?'':' '+all.length;
+  $('h-pills').innerHTML=[{id:'all',name:'全部',full:'全部主題',n:busy?'…':all.length}].concat(rows.map(function(r){return {id:r.id,name:r.name,full:r.full,n:r.c.loading?'…':r.c.r.ok?merge([r]).length:'!'};})).map(function(x){
+    return '<button data-npill="'+esc(x.id)+'" class="'+(x.id===HV.g?'on':'')+'" aria-pressed="'+(x.id===HV.g)+'" title="'+esc(x.full)+'">'+esc(x.name)+' '+x.n+'</button>';}).join('');
+  var one=HV.g!=='all',pick=one?rows.filter(function(r){return r.id===HV.g;}):rows,arts=merge(pick),h='',tags=[];
+  pick.forEach(function(r){
+    if(r.c.loading)return;
+    if(!r.c.r.ok){h+='<div class="placeholder ev" role="status">'+(one?'':'「'+esc(r.name)+'」：')+esc(newsErr(r.c.r))+'</div>';return;}
+    ((r.c.r.data||{}).retrieval_limitations||[]).forEach(function(x){if(x!=='RSS_METADATA_ONLY'&&tags.indexOf(x)<0)tags.push(x);});
+  });
+  if(tags.length)h+='<div class="hnwide">'+limitTags(tags)+'</div>';
+  h+=arts.map(hArt).join('');
+  if(pick.some(function(r){return r.c.loading;}))h+='<div class="placeholder">新聞載入中…</div>';
+  else if(!arts.length&&pick.some(function(r){return r.c.r.ok;}))h+='<div class="placeholder">近 '+nSpan()+' 天沒有同時命中至少 2 個關鍵字的新聞'+(nSpan()===3?'，可改看 5 天或調整主題。':'，可調整主題。')+'</div>';
+  h+='<div class="sub hnwide">'+(one?'<a href="#/news/g'+esc(HV.g)+'">看這個主題的摘要</a>｜':'')+(PAGES?'來源：Google／Bing 新聞與科技新報（每 30 分鐘更新）':'規則式整理（非 AI）')+'</div>';
+  box.innerHTML=h;
+}
+function hView(v){
+  $('pg-home').dataset.view=v;
+  document.querySelectorAll('[data-hview]').forEach(function(b){var on=b.dataset.hview===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
 }
 
 /* menus */
@@ -778,7 +803,11 @@ function confirmDelete(gid){
   var h='<button class="backdrop" data-close="1" aria-label="取消"></button><div class="modal" role="dialog" aria-label="確認刪除群組"><h2>刪除「'+esc(g.name)+'」？</h2><p style="color:var(--text2);line-height:1.6">'+(g.ids.length?'將移出 '+g.ids.length+' 家公司。這些公司的新聞關鍵字與報告設定會保留'+(PAGES?'（'+(window.KupeiAuth&&window.KupeiAuth.session&&window.KupeiAuth.session()?'同步到你的帳號':'只存在這台瀏覽器')+'）':(SRV.mode==='server'?'在主機':'在這台瀏覽器'))+'，但從設定頁移除。':'此群組沒有公司。')+(W.groups.length===1?'<br>這是最後一個群組，刪除後會保留一個空的「自選1」。':'')+'</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-close="1">取消</button><button class="btn primary" data-gdelok="'+esc(gid)+'">刪除</button></div></div>';
   $('menuHost').innerHTML=h;
 }
-function closeMenu(){$('menuHost').innerHTML='';}
+function closeMenu(){
+  var ed=$('ns-dlg');$('menuHost').innerHTML='';if(!ed)return;
+  if(curPage==='home')hNews();else if(curPage==='news')nRender(NP.kw);
+  var f=nsDlgFrom&&document.contains(nsDlgFrom)?nsDlgFrom:document.querySelector('.page.on [data-nsedit]');nsDlgFrom=null;if(f)f.focus();
+}
 function reRender(id){
   if(curPage==='watch'){wRender();return;}
   /* 自選只改變該公司的按鈕與色點；手機首頁直接換單列，避免重建全市場清單造成跳位。 */
@@ -1142,7 +1171,7 @@ function nRender(kw){
   var days=[],now=new Date();for(var i=0;i<5;i++){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);days.push((d.getMonth()+1)+'/'+d.getDate());}
   var keep=$('n-date').dataset.kw===NP.kw?$('n-date').value:'0';$('n-date').dataset.kw=NP.kw;
   $('n-date').innerHTML=days.map(function(d,i){return '<option value="'+i+'">'+d+(i===0?'（當日）':'')+'</option>';}).join('');$('n-date').value=keep||'0';
-  $('n-seg').innerHTML=isStock?'<span class="sub">近 5 日</span>':segHtml();
+  $('n-seg').innerHTML=isStock?'<span class="sub">近 5 日</span>':segHtml()+' <button class="btn sm" data-nsedit="1">調整主題</button>';
   nRange();
   $('n-banner2').textContent=NEWS_OFF;
   var title,kws;
@@ -1159,11 +1188,29 @@ function chipBox(arr,kind,key,max,placeholder){
   return '<div class="chips'+(kind==='ex'?' ex':'')+'">'+arr.map(function(k,i){return '<span class="chip">'+esc(k)+'<button aria-label="移除 '+esc(k)+'" data-chiprm="'+esc(kind+'|'+key+'|'+i)+'">×</button></span>';}).join('')+
    (arr.length<max?'<input aria-label="'+esc(placeholder)+'" placeholder="'+esc(placeholder)+'" data-chipadd="'+esc(kind+'|'+key)+'">':'<span style="font-size:11px;color:var(--faint)">已達 '+max+' 個</span>')+'</div>';
 }
-function nsRender(){
-  $('ns-span').innerHTML=[1,3].map(function(v){return '<button data-nsdef="'+v+'" class="'+((NS.span||1)===v?'on':'')+'" aria-pressed="'+((NS.span||1)===v)+'">'+v+' 天</button>';}).join('');
-  $('ns-groups').innerHTML=NS.groups.map(function(g,i){
-    return '<div class="kwrow"><span class="mono">'+(i+1)+'</span>'+chipBox(g.kw,'kw','g'+g.id,5,'輸入關鍵字後按 Enter')+chipBox(g.ex,'ex','g'+g.id,5,'排除字（選填）')+(PAGES&&g.kw.length<2?'<span class="ev" role="status" style="grid-column:1/-1;font-size:12px">這組只有 '+g.kw.length+' 個關鍵字：產業新聞要命中至少 2 個不同關鍵字，目前不會產生新聞，請再加至少 '+(2-g.kw.length)+' 個。</span>':'')+'<span style="display:flex;gap:6px"><button class="btn sm" data-nssave="1">儲存</button><button class="xbtn" data-nsdel="'+esc(g.id)+'" aria-label="刪除第 '+(i+1)+' 組">✕</button></span></div>';
+function nsSpanHtml(){return [3,5].map(function(v){var on=nsSpanOf(NS.span)===v;return '<button data-nsdef="'+v+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+v+' 天</button>';}).join('');}
+function nsGroupsHtml(save){
+  return NS.groups.map(function(g,i){
+    return '<div class="kwrow"><span class="mono">'+(i+1)+'</span>'+chipBox(g.kw,'kw','g'+g.id,5,'輸入關鍵字後按 Enter')+chipBox(g.ex,'ex','g'+g.id,5,'排除字（選填）')+(PAGES&&g.kw.length<2?'<span class="ev" role="status" style="grid-column:1/-1;font-size:12px">這組只有 '+g.kw.length+' 個關鍵字：產業新聞要命中至少 2 個不同關鍵字，目前不會產生新聞，請再加至少 '+(2-g.kw.length)+' 個。</span>':'')+'<span style="display:flex;gap:6px">'+(save?'<button class="btn sm" data-nssave="1">儲存</button>':'')+'<button class="xbtn" data-nsdel="'+esc(g.id)+'" aria-label="刪除第 '+(i+1)+' 組">✕</button></span></div>';
   }).join('')||'<div class="placeholder" style="padding:8px 0">尚未建立關鍵字組。</div>';
+}
+/* 就地調整主題（C-36）：首頁與新聞頁共用；每次修改立即儲存，關閉後才重新讀新聞 */
+var nsDlgFrom=null;
+function nsDlgRender(){
+  var full=NS.groups.length>=NSGMAX;
+  $('ns-dlg-b').innerHTML=nsGroupsHtml(false)+'<div class="nsdlgft"><button class="btn" data-nsadd="1"'+(full?' disabled':'')+'>'+(full?'已達 '+NSGMAX+' 組上限':'＋ 新增主題')+'</button><span class="grow"></span><span class="sub">預設顯示區間</span><span class="seg" role="group" aria-label="產業新聞預設顯示區間">'+nsSpanHtml()+'</span></div>';
+}
+function nsDlgOpen(btn){
+  nsDlgFrom=btn||null;
+  $('menuHost').innerHTML='<button class="backdrop dim" data-close="1" aria-label="關閉"></button><div class="modal nsdlg" id="ns-dlg" role="dialog" aria-modal="true" aria-label="調整新聞主題"><div class="nsdlghd"><h2>調整新聞主題</h2><span class="grow"></span><button class="btn sm" data-close="1" id="ns-dlg-x">完成</button></div><p class="sub">每組 2～5 個關鍵字，輸入後按 Enter；同一則新聞要命中至少 2 個才收錄。排除字只比對標題。修改會自動儲存。</p><div id="ns-dlg-b"></div></div>';
+  nsDlgRender();$('ns-dlg-x').focus();
+}
+function nsChanged(){if($('ns-dlg'))nsDlgRender();else nsRender();}
+function nsInput(sel){return ($('ns-dlg')||document).querySelector(sel);}
+function nsRender(){
+  $('ns-span').innerHTML=nsSpanHtml();
+  $('ns-groups').innerHTML=nsGroupsHtml(true);
+  $('ns-add').disabled=NS.groups.length>=NSGMAX;$('ns-add').textContent=NS.groups.length>=NSGMAX?'已達 '+NSGMAX+' 組上限':'＋ 新增關鍵字組';
   var ids=watchIds();
   $('ns-stocks').innerHTML=ids.length?ids.map(function(id){var s=stockKw(id);return '<div class="kwrow"><span class="mono">'+esc(id)+'</span>'+chipBox(s.kw,'kw','s'+id,stockCap(id,s.kw),'輸入主題詞後按 Enter')+chipBox(s.ex,'ex','s'+id,5,'排除字（選填）')+(PAGES&&!s.loading&&!topicsOf(id).length?'<span class="ev" role="status" style="grid-column:1/-1;font-size:12px">這家公司還沒有主題詞：公司名稱與代號會自動帶入但不算主題詞，至少要 1 個主題詞才會產生個股新聞。</span>':'')+'<span><button class="btn sm" data-nssave="1">儲存</button></span></div>';}).join(''):'<div class="placeholder">自選群組目前沒有公司。</div>';
   $('ns-src').innerHTML='<div class="placeholder">新聞來源待核准（白名單由後端提供，核准後這裡只能停用）。</div>';
@@ -1176,8 +1223,8 @@ function chipTarget(key){if(key.charAt(0)==='g')return NS.groups.filter(function
 document.addEventListener('keydown',function(e){
   var t=e.target;if(!t.dataset||!t.dataset.chipadd||e.key!=='Enter')return;
   var p=t.dataset.chipadd.split('|'),obj=chipTarget(p[1]),v=t.value.trim();if(!v||!obj)return;
-  var arr=obj[p[0]],mx=(p[1].charAt(0)==='r'&&p[0]==='kw')?10:(p[1].charAt(0)==='s'&&p[0]==='kw')?stockCap(p[1].slice(1),arr):5;if(arr.indexOf(v)<0&&arr.length<mx)arr.push(v);saveNS();nsRender();
-  var again=document.querySelector('[data-chipadd="'+p[0]+'|'+p[1]+'"]');if(again)again.focus();
+  var arr=obj[p[0]],mx=(p[1].charAt(0)==='r'&&p[0]==='kw')?10:(p[1].charAt(0)==='s'&&p[0]==='kw')?stockCap(p[1].slice(1),arr):5;if(arr.indexOf(v)<0&&arr.length<mx)arr.push(v);saveNS();nsChanged();
+  var again=nsInput('[data-chipadd="'+p[0]+'|'+p[1]+'"]');if(again)again.focus();
 });
 
 /* ================= REPORT SETTINGS ================= */
@@ -1353,22 +1400,23 @@ document.addEventListener('click',function(e){
   if(d.tog){SP.open[d.tog]=!SP.open[d.tog];sRender();return;}
   if(d.rd){SP.rd[d.rd]=!SP.rd[d.rd];sRender();return;}
   if(d.wsel){var pv=WS.sel;WS.sel=pv===d.wsel?null:d.wsel;if(pv&&$('wr-'+pv))$('wr-'+pv).classList.remove('sel');if(WS.sel&&$('wr-'+WS.sel))$('wr-'+WS.sel).classList.add('sel');return;}
-  if(d.chiprm){var p=d.chiprm.split('|'),obj=chipTarget(p[1]);if(obj){obj[p[0]].splice(+p[2],1);if(p[1].charAt(0)==='r'){saveRS();rsRender();}else{saveNS();nsRender();}}return;}
+  if(d.chiprm){var p=d.chiprm.split('|'),obj=chipTarget(p[1]);if(obj){obj[p[0]].splice(+p[2],1);if(p[1].charAt(0)==='r'){saveRS();rsRender();}else{saveNS();nsChanged();}}return;}
   if(d.nssave){saveNS();if(SRV.mode!=='server')toast('已儲存（目前存在這台瀏覽器）');return;}
-  if(d.nsdel){NS.groups=NS.groups.filter(function(g){return g.id!==+d.nsdel;});saveNS();nsRender();return;}
+  if(d.nsdel){NS.groups=NS.groups.filter(function(g){return String(g.id)!==d.nsdel;});saveNS();nsChanged();return;}
+  if(d.nsadd){if(NS.groups.length>=NSGMAX)return;var ngid=NS.groups.reduce(function(m,x){return Math.max(m,+x.id||0);},0)+1;NS.groups.push({id:ngid,kw:[],ex:[]});saveNS();nsChanged();var nin=nsInput('[data-chipadd="kw|g'+ngid+'"]');if(nin)nin.focus();return;}
+  if(d.nsedit){nsDlgOpen(t);return;}
+  if(d.npill){HV.g=d.npill;hNews();$('h-news').scrollTop=0;return;}
+  if(d.hview){hView(d.hview);return;}
   if(d.rspick){RP.id=d.rspick;CAL.y=null;rsRender();return;}
   if(d.rsclear){rsGet(RP.id).time='';saveRS();rsRender();return;}
 });
 /* report chips use the shared chip handler */
 document.addEventListener('keydown',function(e){var t=e.target;if(t.dataset&&t.dataset.chipadd&&e.key==='Enter'&&t.dataset.chipadd.indexOf('|r')>0){saveRS();rsRender();var a=document.querySelector('[data-chipadd="'+t.dataset.chipadd+'"]');if(a)a.focus();}});
-document.addEventListener('click',function(e){var t=e.target.closest('[data-nsdef]');if(!t)return;NS.span=+t.dataset.nsdef;NV.span=null;saveNS();nsRender();toast('產業新聞預設改為 '+NS.span+' 天');});
-$('ns-add').addEventListener('click',function(){var nid=NS.groups.reduce(function(a,x){return Math.max(a,x.id);},0)+1;NS.groups.push({id:nid,kw:[],ex:[]});saveNS();nsRender();var ins=document.querySelectorAll('[data-chipadd^="kw|g'+nid+'"]');if(ins[0])ins[0].focus();});
+document.addEventListener('click',function(e){var t=e.target.closest('[data-nsdef]');if(!t)return;NS.span=nsSpanOf(+t.dataset.nsdef);NV.span=null;saveNS();nsChanged();toast('產業新聞預設改為 '+NS.span+' 天');});
 $('h-reset').addEventListener('click',function(){HS.key='total';HS.dir='desc';hRender();});
 $('h-jump').addEventListener('click',hJump);
 $('h-q').addEventListener('keydown',function(e){if(e.key==='Enter')hJump();});
 $('h-q').addEventListener('input',function(){$('h-msg').textContent='';});
-$('h-hideveto').addEventListener('change',function(){HS.hideVeto=this.checked;hRender();});
-$('h-hidetrend').addEventListener('change',function(){HS.hideTrend=this.checked;hRender();});
 $('h-refresh').addEventListener('click',function(){location.reload();});
 $('w-edit').addEventListener('click',function(){var g=curGroup();if(!g)return;var inp=$('w-rename');inp.hidden=false;$('w-title').hidden=true;inp.value=g.name;inp.focus();inp.select();});
 function commitName(){var g=curGroup(),inp=$('w-rename');if(inp.hidden)return;var v=inp.value.trim();if(SRV.mode==='server'){inp.hidden=true;$('w-title').hidden=false;if(g&&v&&v.slice(0,12)!==g.name)srvRename(g.id,v.slice(0,12));return;}if(g&&v)g.name=v.slice(0,12);inp.hidden=true;$('w-title').hidden=false;saveW();wRender();}
@@ -1416,7 +1464,7 @@ function hpVerRender(){var v=calcVer();if(!v)return;['hp-ver','hp-limits-ver'].f
   if(bv)bv.textContent='完整回測版本：'+bt[0];
   if(br)br.innerHTML=bt[1].map(function(x){return '<li><b>'+esc(x[0])+'</b>'+esc(x[1])+'</li>';}).join('');
   if(r)r.textContent=v===bt[0]?'':v==='V3.0.30'?'V3.0.30 評分規則相同，結果沿用。':i>=0?v+' 已調整部分評分規則，尚未重跑回測。':v+' 是否沿用待確認。';}
-function bannerRender(){hpVerRender();$('h-banner').innerHTML='<span><b>正式計算版本 '+esc(calcVer()||'（版本未提供）')+'</b>：模型分數供篩選與分析參考，不是投資建議；模型效度持續驗證中，首頁排序不代表分析結論。</span><span>否決／複核徽章：'+esc(GATE_LABEL)+'，不改分數與名次。</span><span>'+(QT.on?(PAGES?(QT.live?'行情為 FinMind 盤中價（約 '+esc(QT.live.interval||30)+' 秒輪詢；'+esc(QT.live.hms||'—')+'；資料來源：FinMind）':QT.close?(QT.close.pending.L&&QT.close.pending.O?'行情為 ':'行情：'+(QT.close.pending.L?'上櫃':'上市')+'為每日收盤，'+(QT.close.pending.L?'上市':'上櫃')+'暫用 ')+esc(md(QT.close.day))+' FinMind 收盤快照（正式收盤待更新；資料來源：FinMind）':QT.intra?'行情為證交所盤中快照（約 10 分鐘延遲，非逐筆即時；'+esc(QT.intra.hm||'—')+'）':'行情為每日收盤價（非即時，收盤日 '+esc(md(QT.tdate))+(fmSrc()?'；資料來源：FinMind':'')+'）'):'成交價來源 FinMind（主機每 30 秒更新）'):'行情尚未接上')+'；'+(VAL.on?'安全邊際依'+(PAGES?(QT.live||QT.intra?'盤中價':'收盤價'):'即時股價')+'計算':'估價尚未提供')+'。</span><span>項目與代碼說明見工作列「說明」。</span>';}
+function bannerRender(){hpVerRender();} /* 首頁說明橫幅已移除（C-36）：行情狀態在 h-upd、計算版本在 h-basis／h-mfoot、使用限制在說明頁 */
 bannerRender();
 $('h-upd').textContent='行情：尚未接上';
 if(PAGES){$('w-store').textContent='自選存在這台瀏覽器；登入帳號（左側「帳號」）後各裝置同步';$('ns-store').textContent='設定存在這台瀏覽器；登入帳號後各裝置同步｜來源：Google／Bing 新聞（每 30 分鐘更新）';}
@@ -1460,7 +1508,7 @@ function cached(store,key,path,then){
 function newsErr(r){
   var code=r&&r.data&&r.data.error_code;
   if(!r||!r.status)return '新聞載入失敗（連線中斷），請稍後重新整理。';
-  return {NOT_PROVIDED:'新聞尚未提供（後端尚未開通）。',NEWS_NO_KEYWORDS:'這組尚未設定關鍵字，請到「新聞關鍵字設定」新增。',NOT_ENOUGH_KEYWORDS:(r.data&&r.data.scope==='stock'?'個股新聞至少要 1 個主題詞（公司名稱與代號會自動帶入，不算主題詞），目前沒有，不會產生新聞；請到「新聞關鍵字設定」補上。':'產業新聞每組至少要 2 個關鍵字，目前不足，不會產生新聞；請到「新聞關鍵字設定」補上。'),RATE_LIMITED:'請求太頻繁，請稍後再試。',NEWS_DISABLED:'新聞服務尚未啟用。',NEWS_GROUP_NOT_FOUND:'這個關鍵字組尚未存到主機，請到「新聞關鍵字設定」按儲存。',STOCK_NOT_WATCHED:'此公司不在自選群組，沒有個股新聞。',INVALID_NEWS_QUERY:'新聞日期或顯示區間不正確。',COMPANY_NOT_FOUND:'找不到公司。'}[code]||('新聞載入失敗：'+errMsg(r));
+  return {NOT_PROVIDED:'新聞尚未提供（後端尚未開通）。',NEWS_NO_KEYWORDS:'這組尚未設定關鍵字，請按「調整主題」新增。',NOT_ENOUGH_KEYWORDS:(r.data&&r.data.scope==='stock'?'個股新聞至少要 1 個主題詞（公司名稱與代號會自動帶入，不算主題詞），目前沒有，不會產生新聞；請到「新聞關鍵字設定」補上。':'產業新聞每組至少要 2 個關鍵字，目前不足，不會產生新聞；請按「調整主題」補上。'),RATE_LIMITED:'請求太頻繁，請稍後再試。',NEWS_DISABLED:'新聞服務尚未啟用。',NEWS_GROUP_NOT_FOUND:'這個關鍵字組尚未存到主機，請到「新聞關鍵字設定」按儲存。',STOCK_NOT_WATCHED:'此公司不在自選群組，沒有個股新聞。',INVALID_NEWS_QUERY:'新聞日期或顯示區間不正確。',COMPANY_NOT_FOUND:'找不到公司。'}[code]||('新聞載入失敗：'+errMsg(r));
 }
 var VIA_ZH={google:'Google 新聞',bing:'Bing 新聞',technews:'科技新報 RSS'};
 function limitTags(arr){return (arr||[]).map(function(x){return '<span class="tag" style="background:var(--line);color:var(--text2)">'+esc(LIMIT_ZH[x]||x)+'</span>';}).join(' ');}
@@ -1472,7 +1520,14 @@ function artHtml(a,compact){
     '<div class="sub">'+esc(a.source_name||a.source_id||'')+(a.via?'（經'+esc(VIA_ZH[a.via]||a.via)+'）':'')+'｜'+esc(tpTime(a.published_at_taipei||a.published_at_utc))+esc(tb)+(a.matched_keywords&&a.matched_keywords.length?'｜命中：'+esc(a.matched_keywords.join('、')):'')+'</div>'+
     (compact?(a.summary_15?'<div style="font-size:12px;color:var(--text2)">'+esc(a.summary_15)+'</div>':''):(a.summary_30?'<div style="font-size:12px;color:var(--text2)">'+esc(a.summary_30)+'</div>':''))+'</div>';
 }
-function indNews(g,then){return cached(NC,'i|'+g.id+'|'+ymdOff(0)+'|'+nSpan(),'/news/industry?group='+encodeURIComponent(g.id)+'&date='+ymdOff(0)+'&span='+nSpan(),then);}
+/* 產業新聞一律取 5 天，3 天在前端依發布時間篩（3／5 天切換不再多送查詢，後端新查詢每分鐘最多 6 次） */
+function indRaw(g,date,then){return cached(NC,'i|'+g.id+'|'+date,'/news/industry?group='+encodeURIComponent(g.id)+'&date='+date+'&span=5',then);}
+function indSpan(c){
+  if(c.loading||!c.r.ok||nSpan()===5)return c;
+  var d=c.r.data||{},min=Date.now()-nSpan()*864e5;
+  return {loading:false,r:{ok:true,status:c.r.status,data:Object.assign({},d,{articles:(d.articles||[]).filter(function(x){var t=Date.parse(x.published_at_utc);return isNaN(t)||t>=min;})})}};
+}
+function indNews(g,then){return indSpan(indRaw(g,ymdOff(0),then));}
 function newsList(c,n,compact){
   if(c.loading)return '<span class="placeholder">新聞載入中…</span>';
   if(!c.r.ok)return '<span class="placeholder">'+esc(newsErr(c.r))+'</span>';
@@ -1480,24 +1535,6 @@ function newsList(c,n,compact){
   if(!arts.length)return '<span class="placeholder">'+(d.scope==='stock'?'此區間沒有符合收入條件的新聞（公司名稱／代號＋1 個主題詞，或至少 2 個不同主題詞）。':d.precise?'此區間沒有同時命中至少 2 個關鍵字的新聞。':'此區間沒有符合關鍵字的新聞。')+'</span> '+limitTags(d.retrieval_limitations);
   return arts.slice(0,n).map(function(a){return artHtml(a,compact);}).join('')+(arts.length>n?'<span class="sub">另有 '+(arts.length-n)+' 則，見新聞頁</span>':'');
 }
-var _hMNews=hMNews;
-hMNews=function(){
-  if(!NEWS_ON){_hMNews();return;}
-  var gs=NS.groups;$('h-mnews-s').textContent='產業新聞（'+gs.length+' 組｜'+nSpan()+' 天）';
-  $('h-mnews-b').innerHTML='<div class="nhead">顯示區間 '+segHtml()+'</div>'+(gs.length?gs.map(function(g){
-    var c=indNews(g,function(){if(curPage==='home')hNews();});
-    return '<div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px"><span class="kw" style="color:var(--text2)">'+esc(g.kw.join('、')||'（尚未設定關鍵字）')+'</span>'+newsList(c,3,true)+'</div>';
-  }).join(''):'<span class="placeholder">尚未設定產業新聞關鍵字組，可到「新聞關鍵字設定」新增。</span>');
-};
-var _hNews=hNews;
-hNews=function(){
-  _hNews();
-  if(!NEWS_ON)return;
-  $('h-news').innerHTML=NS.groups.map(function(g){
-    var c=indNews(g,function(){if(curPage==='home')hNews();});
-    return '<div class="card"><div style="display:flex;align-items:baseline;gap:8px;min-width:0"><h2 style="white-space:nowrap">產業新聞</h2><span class="kw" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">｜'+esc(g.kw.join('、')||'（尚未設定關鍵字）')+'</span></div>'+newsList(c,5,false)+'<div style="display:flex;gap:8px;align-items:center"><a href="#/news/g'+esc(g.id)+'" style="font-size:12px">新聞頁</a><span class="sub">'+(PAGES?NEWS_SRC:'規則式整理（非 AI）')+'</span></div></div>';
-  }).join('')||'<div class="placeholder">尚未設定產業新聞關鍵字組，可到「新聞關鍵字設定」新增。</div>';
-};
 var _sNews=sNews;
 sNews=function(id){
   if(!NEWS_ON||!groupOf(id)){_sNews(id);return;}
@@ -1518,7 +1555,7 @@ nRender=function(kw){
   }else{
     var g=NS.groups.filter(function(x){return 'g'+x.id===NP.kw;})[0];title=g?(g.kw.join('、')||'（尚未設定關鍵字）'):'（尚未設定關鍵字組）';
     if(!g){$('n-main').innerHTML='<div class="placeholder">尚未設定產業新聞關鍵字組。</div>';$('n-src').innerHTML='';return;}
-    c=cached(NC,'i|'+g.id+'|'+date+'|'+nSpan(),'/news/industry?group='+encodeURIComponent(g.id)+'&date='+date+'&span='+nSpan(),function(){if(curPage==='news')nRender(NP.kw);});
+    c=indSpan(indRaw(g,date,function(){if(curPage==='news')nRender(NP.kw);}));
   }
   var h='<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 class="kw">'+esc(title)+'</h2></div>';
   if(c.loading||!c.r.ok){$('n-main').innerHTML=h+newsList(c,0,false);$('n-src').innerHTML='';return;}

@@ -94,7 +94,7 @@ await check('① 13:29 OPEN → 13:30 CLOSED（latest 還是 10/29）：顯示 1
   const bad = s.find((x) => /1,552|3,985/.test(x.a + x.b) || /收盤價 10\/29/.test(x.upd))
   must(!bad, '轉場中間出現前一天的價格或標示：' + JSON.stringify(bad))
   must(await p.isHidden('#h-alert'), '15:30 前不該有延遲警示')
-  must(/FinMind 收盤快照/.test(await p.innerText('#h-banner')), '說明列：' + await p.innerText('#h-banner'))
+  must(/FinMind/.test(await p.innerText('#h-upd')), '行情標示：' + await p.innerText('#h-upd'))
   await go(p, '#/stock/2330/home')
   must((await p.innerText('#s-valcard')).includes('1,565'), '個股價格：' + (await p.innerText('#s-valcard')).slice(0, 120))
   must(/正式收盤待更新/.test(await p.innerText('#s-vbase')), '個股基準列：' + await p.innerText('#s-vbase'))

@@ -10,13 +10,14 @@ const b = await chromium.launch(process.env.CHR ? { executablePath: process.env.
 const results = [], errs = []
 const check = async (name, fn) => { try { const n = await fn(); results.push(['PASS', name, n || '']) } catch (e) { results.push(['FAIL', name, e.message.split('\n')[0]]) } }
 const must = (c, m) => { if (!c) throw new Error(m) }
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString() // 預設只顯示近 3 天，測試新聞用相對時間
 const XSS = '<img src=x onerror="window.__xss=1">'
 
 const M = { calls: [], items: [], status: 200, errorCode: '', partial: false, stale: false }
 const ITEMS = [
-  { title: '台積電 3 奈米擴產', url: 'https://technews.tw/a', source: '科技新報', media: '科技新報', via: 'technews', publishedAt: '2026-10-30T01:00:00Z', summary: 'RSS 摘要一', matchedKeywords: ['AI', '半導體'] },
-  { title: '散熱模組需求升溫', url: 'https://news.example.com/b', source: '經濟日報', media: '經濟日報', via: 'google', publishedAt: '2026-10-30T00:00:00Z', summary: '', matchedKeywords: ['半導體', '散熱'] },
-  { title: '先進封裝報導', url: 'https://news.example.com/c', source: '工商時報', media: '工商時報', via: 'bing', publishedAt: '2026-10-29T23:00:00Z', summary: '', matchedKeywords: ['AI', '封裝', XSS] },
+  { title: '台積電 3 奈米擴產', url: 'https://technews.tw/a', source: '科技新報', media: '科技新報', via: 'technews', publishedAt: ago(1), summary: 'RSS 摘要一', matchedKeywords: ['AI', '半導體'] },
+  { title: '散熱模組需求升溫', url: 'https://news.example.com/b', source: '經濟日報', media: '經濟日報', via: 'google', publishedAt: ago(2), summary: '', matchedKeywords: ['半導體', '散熱'] },
+  { title: '先進封裝報導', url: 'https://news.example.com/c', source: '工商時報', media: '工商時報', via: 'bing', publishedAt: ago(3), summary: '', matchedKeywords: ['AI', '封裝', XSS] },
 ]
 async function open(hash, { groups, stock = {} }, vp = { width: 1280, height: 900 }) {
   const ctx = await b.newContext({ viewport: vp })
@@ -98,8 +99,8 @@ await check('來源設定：科技新報是可停用的媒體；只有 Google／
   const t = await text(p, '#ns-src'); must(/Google 新聞/.test(t) && /Bing 新聞/.test(t), '聚合來源沒列出：' + t.slice(0, 200)); await p.context().close()
 })
 const S1 = (kw, ex = []) => ({ 2330: { kw, ex } })
-const A_ITEM = { title: '台積電法說會釋出展望', url: 'https://news.example.com/s1', source: '經濟日報', media: '經濟日報', via: 'google', publishedAt: '2026-10-31T01:00:00Z', summary: '', matchedKeywords: ['台積電', '法說會'] }
-const B_ITEM = { title: '外資看好先進製程', url: 'https://technews.tw/s2', source: '科技新報', media: '科技新報', via: 'technews', publishedAt: '2026-10-31T00:00:00Z', summary: '', matchedKeywords: ['法說會', '外資'] }
+const A_ITEM = { title: '台積電法說會釋出展望', url: 'https://news.example.com/s1', source: '經濟日報', media: '經濟日報', via: 'google', publishedAt: ago(4), summary: '', matchedKeywords: ['台積電', '法說會'] }
+const B_ITEM = { title: '外資看好先進製程', url: 'https://technews.tw/s2', source: '科技新報', media: '科技新報', via: 'technews', publishedAt: ago(5), summary: '', matchedKeywords: ['法說會', '外資'] }
 for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（iPhone 14）', { width: 390, height: 844 }]]) {
   await check(`${label}：個股新聞送 kind=stock，名稱／代號分開傳，主題詞去掉名稱代號與包含於名稱代號的詞，排除字與 days=5`, async () => {
     reset({ items: [A_ITEM, B_ITEM] }); const p = await open('#/news/s2330', { groups: G2, stock: S1(['台積電', '2330', '台積', '法說會', 'AI', 'AI伺服器'], ['謠言']) }, vp)

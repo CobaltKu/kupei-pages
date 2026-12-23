@@ -835,7 +835,7 @@ function newsSettings(): { span: number; groups: { id: string; kw: string[]; ex:
   const stock: Record<string, { kw: string[]; ex: string[] }> = {}
   if (o.stock && typeof o.stock === 'object') for (const [id, v] of Object.entries(o.stock as Json)) if (/^\d{4}$/.test(id) && v && typeof v === 'object') stock[id] = { kw: list(v.kw, 12), ex: list(v.ex, 5) }
   // 停用的媒體名稱：與新聞的 source（最多 100 字）比對，同 app.js strList(raw.disabled, 200, 100)
-  return { span: o.span === 3 ? 3 : 1, groups, stock, disabled: list(o.disabled, 200, 100) }
+  return { span: o.span === 5 ? 5 : 3, groups, stock, disabled: list(o.disabled, 200, 100) }
 }
 /** 後端規則：q 1～5 個、exclude 0～5 個、每個 1～50 字，以逗號分隔（關鍵字裡的逗號換成空白） */
 const terms = (a: string[], max = 5) => a.map((s) => s.replace(/[,，]/g, ' ').trim().slice(0, 50)).filter(Boolean).slice(0, max)
@@ -899,7 +899,7 @@ async function newsSourcesReply(): Promise<Reply> {
   try { aggs = await aggregators() } catch (e) { return errReply(e) }
   const ns = newsSettings()
   // 還沒看過任何新聞（例如直接打開設定頁）：先讀產業關鍵字組的新聞（與首頁相同的查詢，命中 5 分鐘快取就不打網路）
-  if (!mediaSeen.size && ns.groups.length) await Promise.allSettled(ns.groups.slice(0, 5).map((g) => fetchNews(g.kw, g.ex, ns.span === 3 ? 3 : 1)))
+  if (!mediaSeen.size && ns.groups.length) await Promise.allSettled(ns.groups.slice(0, 5).map((g) => fetchNews(g.kw, g.ex, 5)))
   const aggNames = new Set(aggs.map((a) => a.name as string))
   const names = [...mediaSeen].filter((n) => !aggNames.has(n)).sort((a, b) => a.localeCompare(b, 'zh-Hant'))
   const gone = ns.disabled.filter((n) => !mediaSeen.has(n) && !aggNames.has(n)) // 已停用但目前結果中沒出現：仍列出，才能重新啟用
@@ -1267,12 +1267,12 @@ async function req(method: string, path: string, body?: unknown, headers?: Recor
       const intra = live || close ? null : await (pre ?? marketIntraday())
       return ok(adaptQuotesLive(latest, intra, live, close))
     }
-    // 新聞：關鍵字來自本機新聞設定；產業依 span（1／3 天），個股固定近 5 日。date 參數後端不支援，忽略
+    // 新聞：關鍵字來自本機新聞設定；產業依 span（3／5 天，C-36；畫面一律取 5 天、3 天在前端篩），個股固定近 5 日。date 參數後端不支援，忽略
     if (m === 'GET' && p === '/news/industry') {
       const gid = new URLSearchParams(qs).get('group') || ''
       const g = newsSettings().groups.find((x) => x.id === gid)
       if (!g) return { ok: false, status: 404, data: { error_code: 'NEWS_GROUP_NOT_FOUND' } }
-      const span = Number(new URLSearchParams(qs).get('span')) === 3 ? 3 : 1
+      const span = Number(new URLSearchParams(qs).get('span')) === 5 ? 5 : 3
       return await fetchNews(g.kw, g.ex, span)
     }
     if (m === 'GET' && seg[1] === 'news' && seg[2] === 'stock' && seg.length === 4) {

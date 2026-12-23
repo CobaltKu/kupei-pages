@@ -21,6 +21,7 @@ const M = {
   requests: [],
 }
 // 快照時間用今天（台灣）：stale 且快照不是今天＝休市日，橋接層會退回收盤價（見 e2e_pages_wiring.mjs）
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString() // 新聞預設只顯示近 3 天，用相對時間
 const TODAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)
 const OPEN = (stale, ttl = 300) => ({
   phase: 'OPEN', stale, ttlSeconds: ttl,
@@ -28,9 +29,9 @@ const OPEN = (stale, ttl = 300) => ({
   quotes: { 2330: [1234.5, 12.5, 12345000, '10:15:00'], 2317: [null, null, null, null] },
 })
 const ITEMS = [
-  { title: '台積電 法說會 ' + XSS, url: 'https://news.example.com/a', source: '經濟日報', publishedAt: '2026-10-27T01:00:00Z' },
-  { title: '非 https 的新聞', url: 'http://news.example.com/b', source: '自由時報', publishedAt: '2026-10-26T23:00:00Z' },
-  { title: 'javascript 連結', url: 'javascript:window.__xss=2', source: '自由時報', publishedAt: '2026-10-26T22:00:00Z' },
+  { title: '台積電 法說會 ' + XSS, url: 'https://news.example.com/a', source: '經濟日報', publishedAt: ago(1) },
+  { title: '非 https 的新聞', url: 'http://news.example.com/b', source: '自由時報', publishedAt: ago(2) },
+  { title: 'javascript 連結', url: 'javascript:window.__xss=2', source: '自由時報', publishedAt: ago(3) },
 ]
 const REPORTS = [
   { period: '2026Q2', rev: 1, status: 'PUBLISHED', title: '第二季報告 ' + XSS, generatedAt: '2026-10-20T03:00:00Z', url: 'https://r.example.com/2330/2026Q2/1', files: [{ name: 'full.pdf', url: 'https://r.example.com/full.pdf' }, { name: 'bad.pdf', url: 'http://r.example.com/bad.pdf' }] },
@@ -157,10 +158,10 @@ await check('盤中只在 OPEN 時依 ttlSeconds 重抓（分頁可見）；CLOS
 /* ---------------- 新聞 ---------------- */
 M.intraday = { phase: 'CLOSED', stale: false, ttlSeconds: 300, markets: { L: null, O: null }, quotes: {} }
 let P
-await check('產業新聞：關鍵字與排除字來自本機設定、days=span、惡意標題不執行、非 https 不可點', async () => {
+await check('產業新聞：關鍵字與排除字來自本機設定、days=5、惡意標題不執行、非 https 不可點', async () => {
   P = await open('#/news/g1'); await P.waitForTimeout(1500)
   const c = calls(/^\/api\/news$/).map((x) => new URLSearchParams(x.qs))
-  must(c.some((q) => q.get('q') === '半導體,AI' && q.get('exclude') === '廣告' && q.get('days') === '1'), '請求參數：' + c.map((q) => q.toString()).join(' | '))
+  must(c.some((q) => q.get('q') === '半導體,AI' && q.get('exclude') === '廣告' && q.get('days') === '5'), '請求參數：' + c.map((q) => q.toString()).join(' | '))
   const main = await P.innerText('#n-main'); must(main.includes('<img src=x onerror'), '惡意標題沒有以文字顯示')
   await noInject(P)
   const links = await P.$$eval('#n-main a[target=_blank]', (x) => x.map((a) => a.getAttribute('href')))
@@ -171,10 +172,13 @@ await check('產業新聞：關鍵字與排除字來自本機設定、days=span�
   await shot(P, 'news_industry')
   return links.length + ' 個 https 連結'
 })
-await check('產業新聞 span=3 → days=3；stale 顯示「暫時無法更新」', async () => {
+await check('產業新聞一律取 days=5，切換 3／5 天不再多送查詢；stale 顯示「暫時無法更新」', async () => {
   M.news.stale = true; M.calls.length = 0
-  await P.click('#n-seg [data-nspan="3"]'); await P.waitForTimeout(1500)
-  must(calls(/^\/api\/news$/).some((x) => new URLSearchParams(x.qs).get('days') === '3'), '沒有用 days=3')
+  await P.reload(); await P.waitForTimeout(2500)
+  const n = () => calls(/^\/api\/news$/).filter((x) => new URLSearchParams(x.qs).get('kind') === 'industry')
+  must(n().length === 1 && new URLSearchParams(n()[0].qs).get('days') === '5', '請求：' + JSON.stringify(n()))
+  await P.click('#n-seg [data-nspan="5"]'); await P.click('#n-seg [data-nspan="3"]'); await P.waitForTimeout(500)
+  must(n().length === 1, '切換天數又送了查詢：' + n().length)
   must(/暫時無法更新/.test(await P.innerText('#n-main')), '沒有 stale 標示')
   M.news.stale = false
 })

@@ -63,7 +63,7 @@ const setVisible = (p, vis) => p.evaluate((v) => {
 }, vis)
 const priceOf = (p, id) => p.$eval(`#h-body td[data-q="${id}"]`, (td) => td.innerText)
 
-await check('有 FinMind（stale=false）：價格用 FinMind、標示「FinMind・HH:MM:SS」、狀態列／頁尾／說明列「資料來源：FinMind」', async () => {
+await check('有 FinMind（stale=false）：價格用 FinMind、標示「FinMind・HH:MM:SS」、狀態列／頁尾／行情標示「資料來源：FinMind」', async () => {
   M.live = LIVE(); M.intraday = MIS; M.calls = []
   const p = await open('#/stock/2330/home')
   const lbl = await upd(p)
@@ -74,7 +74,7 @@ await check('有 FinMind（stale=false）：價格用 FinMind、標示「FinMind
   await go(p, '#/stock/2317/home'); must((await p.innerText('#s-val .v')).trim() === '—', 'FinMind 價格 null 應顯示「—」')
   await go(p, '')
   must((await priceOf(p, '2330')).includes('1,500'), '首頁價格：' + await priceOf(p, '2330'))
-  must(/資料來源：FinMind/.test(await p.innerText('#h-banner')), '說明列：' + await p.innerText('#h-banner'))
+  must(/資料來源：FinMind/.test(await p.innerText('#h-upd')), '行情標示：' + await p.innerText('#h-upd'))
   must(/資料來源：FinMind/.test(await p.$eval('#h-mfoot', (e) => e.textContent)), '頁尾沒有資料來源')
   must(await p.isHidden('#h-alert'), '不該有延遲警示')
   await go(p, '#/status'); must(/FinMind/.test(await p.innerText('#st-src')), '狀態頁沒有標示 FinMind')
@@ -114,7 +114,7 @@ await check('stale=true → 退回證交所 MIS、標「證交所・約 10 分�
   const lbl = await upd(p)
   must(lbl.includes('證交所・約 10 分鐘延遲・10:15') && !/FinMind/.test(lbl), '標示：' + lbl)
   must((await priceOf(p, '2330')).includes('1,234.5'), 'stale 應用 MIS 價格：' + await priceOf(p, '2330'))
-  must(!/FinMind/.test(await p.innerText('#h-banner')), '說明列不該把 MIS 標成 FinMind')
+  must(!/FinMind/.test(await p.innerText('#h-upd')), '行情標示不該把 MIS 標成 FinMind')
   must(misCalls() >= 1, '沒有讀 MIS 快照')
   await shot(p, 'kp-live-mis')
   M.live = LIVE('10:21:00', 1510)

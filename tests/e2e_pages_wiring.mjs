@@ -27,10 +27,11 @@ const OPEN = (day, stale) => ({
   markets: { L: { at: `${day}T10:15:00+08:00`, receivedAt: '', source: 'twse-mis' }, O: { at: `${day}T10:14:00+08:00`, receivedAt: '', source: 'tpex-mis' } },
   quotes: { 2330: [1234.5, 12.5, 12345000, '10:15:00'] },
 })
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString() // 新聞預設只顯示近 3 天，用相對時間
 const ITEMS = [
-  { title: '台積電 法說會', url: 'https://news.example.com/a', source: '經濟日報', publishedAt: '2026-10-27T01:00:00Z' },
-  { title: '自由時報的新聞', url: 'https://news.example.com/b', source: '自由時報', publishedAt: '2026-10-26T23:00:00Z' },
-  { title: '聚合器名稱當來源', url: 'https://news.example.com/c', source: 'Google 新聞', publishedAt: '2026-10-26T22:00:00Z' },
+  { title: '台積電 法說會', url: 'https://news.example.com/a', source: '經濟日報', publishedAt: ago(1) },
+  { title: '自由時報的新聞', url: 'https://news.example.com/b', source: '自由時報', publishedAt: ago(2) },
+  { title: '聚合器名稱當來源', url: 'https://news.example.com/c', source: 'Google 新聞', publishedAt: ago(3) },
 ]
 async function mockApi(route) {
   const r = route.request(), u = new URL(r.url()), path = u.pathname, auth = r.headers().authorization || ''
@@ -151,11 +152,11 @@ await check('latest.source 有 finmind：首頁行情標示、個股估價卡、
   await go(p, '#/status', 600)
   must(/資料來源 FinMind/.test(await p.innerText('#st-kv')) && /收盤資料來源：FinMind/.test(await p.innerText('#st-src')), '狀態頁沒有標示')
   await go(p, '', 600)
-  must(/資料來源：FinMind/.test(await p.innerText('#h-banner')), '首頁說明列沒有標示')
+  must(/資料來源：FinMind/.test(await p.innerText('#h-upd')), '首頁行情標示沒有標示')
   await p.context().close()
   M.latestMut = (j) => { j.source = { L: 'exchange', O: 'exchange' } }
   p = await open('')
-  must(!/FinMind/.test(await p.innerText('#h-upd')) && !/FinMind/.test(await p.innerText('#h-banner')), 'exchange 不該標 FinMind')
+  must(!/FinMind/.test(await p.innerText('#h-upd')) && !/FinMind/.test(await p.innerText('#h-upd')), 'exchange 不該標 FinMind')
   M.latestMut = null
   await p.context().close()
 })

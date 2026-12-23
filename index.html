@@ -29,10 +29,11 @@
 
 <!-- ============ 首頁 ============ -->
 <section class="page" id="pg-home" aria-label="首頁">
+<div class="hview" role="group" aria-label="首頁內容"><button data-hview="rank" class="on" aria-pressed="true">排名</button><button data-hview="news" aria-pressed="false">產業新聞<span id="h-ncount"></span></button></div>
 <header class="ph">
-<div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+<div class="htitle dflt" id="h-titlebox">
 <h1>全市場排名</h1>
-<div class="sub"><span id="h-sort" title="總名次：12 大項分數加總；同分依大項順序比名次，完全相同同名次"></span><button class="btn sm" id="h-reset" hidden>回到預設</button></div>
+<div class="sub"><span id="h-sort" title="總名次：12 大項分數加總；同分依大項順序比名次，完全相同同名次"></span><button class="btn sm" id="h-reset" hidden>回到預設</button><span class="hide-m" id="h-note">｜模型分數供篩選與分析參考，不是投資建議</span></div>
 </div>
 <div class="srch">
 <label class="sr" for="h-q">搜尋公司代號或名稱</label>
@@ -40,8 +41,6 @@
 <button class="btn" id="h-jump">跳至</button>
 <span id="h-msg" style="font-size:12px;color:var(--warn)"></span>
 </div>
-<label class="chk"><input type="checkbox" id="h-hideveto">隱藏資格否決</label>
-<label class="chk" title="只篩「趨勢惡化」與「兩者皆有」；不篩「資料不足」"><input type="checkbox" id="h-hidetrend">隱藏趨勢惡化需複核</label>
 <label class="sr" for="h-msort">排序</label><select class="inp show-m" id="h-msort" aria-label="排序"></select>
 <div class="grow"></div>
 <div class="meta">
@@ -49,15 +48,15 @@
 <span class="row"><span id="h-upd"></span><button class="btn sm iconbtn" id="h-refresh" type="button" aria-label="重新整理" title="重新整理"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></span>
 </div>
 </header>
-<div class="banner" id="h-banner"></div>
 <div class="alert" id="h-alert" hidden></div>
 <div class="errbox" id="h-err" hidden><div>資料載入失敗。</div><div style="color:var(--faint);font-size:12px">請確認主機服務是否啟動，再按重試。</div><button class="btn" id="h-retry">重試</button></div>
 <div class="tablewrap" id="h-wrap"><table class="grid" id="h-tbl"><thead><tr id="h-head"></tr></thead><tbody id="h-body"></tbody></table></div>
-<details class="mnews" id="h-mnews"><summary id="h-mnews-s">產業新聞</summary><div class="body" id="h-mnews-b"></div></details>
 <div class="mlist" id="h-mlist" aria-label="全市場排名（手機）"></div>
 <div class="mfoot" id="h-mfoot"></div>
-<div class="nhead hide-m" id="h-nhead"></div>
-<div class="newsbox" id="h-news" aria-label="產業新聞"></div>
+<section class="hnews" id="h-newsbox" aria-label="產業新聞">
+<div class="hnhd"><h2>產業新聞</h2><div class="pills" id="h-pills" role="group" aria-label="新聞主題"></div><span class="grow"></span><span id="h-seg"></span><button class="btn sm" data-nsedit="1">調整主題</button></div>
+<div class="hnlist" id="h-news"></div>
+</section>
 </section>
 
 <!-- ============ 自選 ============ -->
@@ -150,7 +149,7 @@
 <header class="ph"><h1>新聞關鍵字設定</h1><div class="grow"></div><span class="sub" id="ns-store">每日擷取一次（前一日 07:30–當日 07:30）；設定目前只存在這台瀏覽器</span></header>
 <div class="settings">
 <div class="card">
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2>產業新聞</h2><span class="sub">每組 2～5 個關鍵字，同一則新聞要命中其中至少 2 個不同關鍵字才收錄（只填 1 個不會產生新聞）；排除字只比對標題</span><span class="grow"></span><span class="sub">預設顯示區間</span><span class="seg" role="group" aria-label="產業新聞預設顯示區間" id="ns-span"></span><button class="btn" id="ns-add">＋ 新增關鍵字組</button></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2>產業新聞</h2><span class="sub">每組 2～5 個關鍵字，同一則新聞要命中其中至少 2 個不同關鍵字才收錄（只填 1 個不會產生新聞）；排除字只比對標題</span><span class="grow"></span><span class="sub">預設顯示區間</span><span class="seg" role="group" aria-label="產業新聞預設顯示區間" id="ns-span"></span><button class="btn" id="ns-add" data-nsadd="1">＋ 新增關鍵字組</button></div>
 <div class="kwrow hide-m" style="color:var(--muted);font-size:11px;border-bottom:1px solid var(--line2)"><span>組號</span><span>關鍵字（Enter 加入）</span><span>排除字</span><span></span></div>
 <div id="ns-groups"></div>
 </div>

@@ -2,7 +2,7 @@
 // （門檻依線上約 1,979 家設計；見 tests/_kupei_test.mjs）。線上限流每分鐘 30 次，RUNS 不要開太大。
 // BASE=http://127.0.0.1:5173/ KUPEI_TEST_SESSION=… node e2e_pages_perf.mjs
 //   RUNS=3（每種情況跑幾次，取中位數）  OUT=<路徑>（量測結果另存 JSON）  NOGATE=1（只量不判門檻，量舊版用）
-// 量什麼：首次載入／回訪到首頁第一列與全部列、首頁整表重畫次數、排序／篩選／搜尋跳至／個股頁／自選頁的耗時、
+// 量什麼：首次載入／回訪到首頁第一列與全部列、首頁整表重畫次數、排序／搜尋跳至／個股頁／自選頁的耗時、
 // 主執行緒長任務（>50ms）總長、行情請求次數。桌機 1440 與手機 390（裝置模擬）各量。
 import { chromium } from 'playwright'
 import fs from 'node:fs'
@@ -116,8 +116,6 @@ for (const [label, opts] of [['desktop', DESKTOP], ['mobile', MOBILE]]) {
       r.sortBack = await timed(p, () => p.click('#h-reset'), full)
       r.resetAct = await p.evaluate(() => document.querySelectorAll('#h-body td.act').length)
     }
-    r.filter = await timed(p, () => p.click('#h-hideveto'), `document.querySelectorAll('${sel}').length>100`)
-    await timed(p, () => p.click('#h-hideveto'), full)
     r.jump = await timed(p, async () => { await p.fill('#h-q', '2330'); await p.click('#h-jump') }, `!!document.getElementById('${mobile ? 'mr-' : 'hr-'}2330')`)
     r.stock = await timed(p, () => p.evaluate(() => (location.hash = '#/stock/2330/home')), "document.querySelectorAll('#s-tree tr.lv1').length>=12", 400)
     r.stockText = await p.innerText('#pg-stock')
@@ -130,7 +128,7 @@ for (const [label, opts] of [['desktop', DESKTOP], ['mobile', MOBILE]]) {
     const cnt = (re) => reqs.filter((u) => re.test(u)).length
     r.req = { latest: cnt(/\/api\/market\/latest/), history: cnt(/\/api\/market\/history/), data: cnt(/\/data\//), missing: miss.length, optional: cnt(/\/(valuation|help)\.json/), afterWarm: reqs.length - n0 }
     runs[label].push(r)
-    console.log(label, i + 1, JSON.stringify({ cold: r.cold, warm: r.warm, sort: [r.sort.first, r.sort.ms], filter: [r.filter.first, r.filter.ms], jump: r.jump.ms, stock: r.stock.ms, watch: r.watch.ms, home: r.home.ms, req: r.req }))
+    console.log(label, i + 1, JSON.stringify({ cold: r.cold, warm: r.warm, sort: [r.sort.first, r.sort.ms], jump: r.jump.ms, stock: r.stock.ms, watch: r.watch.ms, home: r.home.ms, req: r.req }))
     await ctx.close()
   }
 }
@@ -145,7 +143,7 @@ for (const k of ['desktop', 'mobile']) {
     coldFirst: pick(rs, (r) => r.cold.first), coldPrice: pick(rs, (r) => r.cold.price), coldAll: pick(rs, (r) => r.cold.all), coldRenders: pick(rs, (r) => r.cold.renders), coldLongTask: pick(rs, (r) => r.cold.lt), coldLongMax: pick(rs, (r) => r.cold.ltMax),
     warmFirst: pick(rs, (r) => r.warm.first), warmPrice: pick(rs, (r) => r.warm.price), warmAll: pick(rs, (r) => r.warm.all), warmRenders: pick(rs, (r) => r.warm.renders), warmLongTask: pick(rs, (r) => r.warm.lt), warmLongMax: pick(rs, (r) => r.warm.ltMax),
     sortFirst: pick(rs, (r) => r.sort.first), sort: pick(rs, (r) => r.sort.ms), sortLongTask: pick(rs, (r) => r.sort.lt), sortLongMax: pick(rs, (r) => r.sort.ltMax), sortBack: pick(rs, (r) => r.sortBack.ms),
-    filterFirst: pick(rs, (r) => r.filter.first), filter: pick(rs, (r) => r.filter.ms), jump: pick(rs, (r) => r.jump.ms), stock: pick(rs, (r) => r.stock.ms), watch: pick(rs, (r) => r.watch.ms), backHome: pick(rs, (r) => r.home.ms),
+    jump: pick(rs, (r) => r.jump.ms), stock: pick(rs, (r) => r.stock.ms), watch: pick(rs, (r) => r.watch.ms), backHome: pick(rs, (r) => r.home.ms),
     latestReq: pick(rs, (r) => r.req.latest), historyReq: pick(rs, (r) => r.req.history), missingReq: pick(rs, (r) => r.req.missing), watchRows: pick(rs, (r) => r.watchRows),
   }
 }
@@ -191,7 +189,7 @@ if (GATE) {
     return ''
   })
   await check('回訪到首頁第一列 < 1500ms、全部列 < 3000ms（桌機與手機）', async () => { for (const s of [d, m]) must(s.warmFirst < 1500 && s.warmAll < 3000, `第一列 ${s.warmFirst}、全部 ${s.warmAll}`); return `桌機 ${d.warmFirst}/${d.warmAll}、手機 ${m.warmFirst}/${m.warmAll}` })
-  await check('排序與篩選重畫 < 1500ms', async () => { for (const s of [d, m]) must(s.sort < 1500 && s.filter < 1500, `排序 ${s.sort}、篩選 ${s.filter}`); return `桌機 ${d.sort}/${d.filter}、手機 ${m.sort}/${m.filter}` })
+  await check('排序重畫 < 1500ms', async () => { for (const s of [d, m]) must(s.sort < 1500, `排序 ${s.sort}`); return `桌機 ${d.sort}、手機 ${m.sort}` })
 }
 for (const e of [...new Set(errs)]) results.push(['FAIL', '瀏覽器錯誤', e])
 for (const [s, n, note] of results) console.log(s + '  ' + n + (note ? '｜' + note : ''))
