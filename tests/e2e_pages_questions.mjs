@@ -74,13 +74,16 @@ const STOCK = '#/stock/2330/home'
 async function openStock(p, hash = STOCK) {
   // 只差 hash 的 goto 不會重新載入頁面：先離開再回來，才是真正的重新整理
   await p.goto('about:blank'); await p.goto(BASE + hash)
-  await p.waitForSelector('#q-body [data-qadd]', { timeout: 40000 })
+  await p.waitForSelector('[data-qadd]:visible', { timeout: 40000 })
 }
 const local = (p) => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('kupei3_questions')) } catch { return 'BROKEN' } })
-const rows = (p) => p.$$eval('#q-body .q', (x) => x.map((e) => e.innerText.replace(/\s+/g, ' ')))
+/** 每則：編號（在提示文字）＋狀態＋內容；說明只在新增表單裡 */
+const rows = (p) => p.$$eval('#q-body .q', (x) => x.map((e) => { const s = e.querySelector('select'); return [e.querySelector('.qt').title.slice(0, 5), s ? s.selectedOptions[0].textContent : '已刪除', e.querySelector('.qt').innerText].join(' ').replace(/\s+/g, ' ') }))
+const storeText = async (p) => { await p.click('[data-qadd]:visible'); const t = await p.innerText('#q-store'); await p.click('#q-body [data-qcancel]'); return t }
 async function add(p, text, maj = 0) {
-  await p.click('#q-body [data-qadd]'); await p.waitForSelector('#q-text')
+  await p.click('[data-qadd]:visible'); await p.waitForSelector('#q-text')
   await p.fill('#q-text', text)
+  if (maj) await p.click('#q-body details summary')
   for (let i = 0; i < maj; i++) await p.click(`#q-maj label:nth-child(${i + 1}) input`)
   await p.click('#q-body [data-qsave]'); await p.waitForTimeout(400)
 }
@@ -88,7 +91,7 @@ async function add(p, text, maj = 0) {
 async function login(p, user = 'q-user', hash = STOCK) {
   await p.goto('about:blank'); await p.goto(BASE + hash)
   await gateLogin(p, user)
-  await p.waitForSelector('#q-body [data-qadd]', { timeout: 40000 })
+  await p.waitForSelector('[data-qadd]:visible', { timeout: 40000 })
 }
 const noInject = async (p) => {
   const r = await p.evaluate(() => ({ x: window.__xss || null, n: document.querySelectorAll('#q-body [onerror],#q-body [onload],#q-body img,#q-body svg').length }))
@@ -101,15 +104,17 @@ const A = await device()
 await check('登入後：個股問題區塊開放並說明依帳號同步', async () => {
   await login(A)
   const tag = await A.innerText('#s-qtag'); must(!/尚未開放|尚未提供/.test(tag), '標籤：' + tag)
-  const t = await A.innerText('#q-body'); must(/存在這台瀏覽器/.test(t) && /已登入 q-user/.test(t) && !/尚未提供|後端未承接/.test(t), t.slice(0, 120))
-  must(/目前沒有問題/.test(t), '空狀態：' + t.slice(0, 120))
-  return (await A.innerText('#q-store'))
+  must(!(await A.isVisible('#s-qcard')), '沒有問題時不該顯示問題區塊')
+  const t = await storeText(A); must(/存在這台瀏覽器/.test(t) && /已登入 q-user/.test(t) && !/尚未提供|後端未承接/.test(t), t.slice(0, 120))
+  must(!(await A.isVisible('#s-qcard')), '取消後應收起問題區塊')
+  return t
 })
 await check('新增兩則（含相關大項）：畫面與本機都有，約 1.5 秒後寫入雲端', async () => {
   await add(A, '法說會提到的新產品線，下一季營收是否開始貢獻？', 2)
   await add(A, '海外新廠的折舊何時開始認列？')
   const r = await rows(A); must(r.length === 2, '畫面 ' + JSON.stringify(r))
-  must(/Q-001/.test(r[0]) && /新增/.test(r[0]) && /人工/.test(r[0]) && /法說會/.test(r[0]), '第一則：' + r[0])
+  must(/來源：人工｜首次 [0-9-]{10}/.test(await A.getAttribute('#q-body .qt', 'title')), '問題提示缺來源或首次日期')
+  must(/Q-001/.test(r[0]) && /新增/.test(r[0]) && /法說會/.test(r[0]), '第一則：' + r[0])
   const l = await local(A); must(l && Array.isArray(l['2330']) && l['2330'].length === 2, '本機 ' + JSON.stringify(l))
   must(l['2330'][0].related_items.length === 2 && /^\d{4}-\d{2}-\d{2}T/.test(l['2330'][0].first_seen), '欄位 ' + JSON.stringify(l['2330'][0]))
   await sleep(2800)
@@ -164,7 +169,7 @@ await check('上限：每則 1,000 字、每家公司 100 則、整份約 200 KB
   // 1,001 字：輸入框 maxlength 擋住，直接呼叫也回 Q_TOO_LONG
   const long = await A.evaluate(async () => (await window.KupeiAPI.req('POST', '/companies/2330/questions', { text: 'a'.repeat(1001) })).data.error_code)
   must(long === 'Q_TOO_LONG', '1001 字 ' + long)
-  await A.click('#q-body [data-qadd]'); must((await A.getAttribute('#q-text', 'maxlength')) === '1000', '輸入框沒有 maxlength'); await A.click('#q-body [data-qcancel]')
+  await A.click('[data-qadd]:visible'); must((await A.getAttribute('#q-text', 'maxlength')) === '1000', '輸入框沒有 maxlength'); await A.click('#q-body [data-qcancel]')
   // 每家 100 則
   const now = '2026-10-27T09:00:00+08:00'
   const mk = (i, body) => ({ question_id: 'Q-' + String(i).padStart(3, '0'), body, status: 'NEW', manual_locked: true, first_seen: now, updated_at: now, related_items: [], evidence: [], status_reason: null, deleted: false, deleted_at: null })
@@ -207,7 +212,7 @@ await check('本機被改寫成惡意或錯誤結構：不合格的丟掉、不�
   const g = await P.evaluate(async () => (await window.KupeiAPI.req('GET', '/companies/2330/questions?include_deleted=true')).data.questions)
   must(g.length === 2 && g[1].body.length === 1000, '驗證後 ' + JSON.stringify(g.map((q) => [q.question_id, q.body.length])))
   const broken = await device({ kupei3_questions: '[1,2' }, 'q-broken')
-  await openStock(broken); must(/目前沒有問題/.test(await broken.innerText('#q-body')), '壞掉的 JSON 沒有退回空的')
+  await openStock(broken); must(!(await broken.isVisible('#s-qcard')), '壞掉的 JSON 沒有退回空的')
   await P.context().close(); await broken.context().close()
   return ''
 })
@@ -218,7 +223,7 @@ await check('首次登入：這台瀏覽器原有的問題（閘門上線前存�
   await sleep(2500)
   const doc = storeOf('q-first').get('ui-questions'); must(doc && doc.version === 1, '雲端 ' + JSON.stringify(doc && doc.version) + '｜' + log.join('；'))
   const c = cloudQ('q-first'); must(c['2330'].length === mine.length && c['2330'][0].body === mine[0].body, '雲端內容 ' + JSON.stringify(c).slice(0, 120))
-  must(/已登入 q-first/.test(await S.innerText('#q-store')), '說明 ' + (await S.innerText('#q-store')))
+  const st = await storeText(S); must(/已登入 q-first/.test(st), '說明 ' + st)
   await S.context().close()
   return `${mine.length} 則`
 })

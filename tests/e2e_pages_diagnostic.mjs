@@ -70,6 +70,7 @@ async function open(id, variant, vp = { width: 1440, height: 900 }) {
   p.on('pageerror', (e) => errs.push(`${id}：JS 錯誤：${e.message}`))
   await p.goto(BASE + `#/stock/${id}/home`)
   await p.waitForFunction(() => document.getElementById('loading')?.hidden && document.querySelectorAll('#s-tree tr').length >= 12, null, { timeout: 40000 })
+  await p.click('#s-tabs [data-stab="score"]') // 評分樹在「評分明細」分頁（C-36）
   await p.click('#s-tree tr.lv1 [data-tog]'); await p.waitForSelector('#s-tree tr.lv2 [data-tog]', { timeout: 5000 })
   await p.click('#s-tree tr.lv2 [data-tog]'); await p.waitForSelector('#s-tree tr.lv3', { timeout: 5000 })
   await p.mouse.move(0, 0)

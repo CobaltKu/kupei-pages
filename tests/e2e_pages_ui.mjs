@@ -83,11 +83,11 @@ await check('不存在代號（9999）：不顯示上一家的估價與問題', 
   const p = await open('#/stock/2330/home'); await waitVal(p); await p.waitForTimeout(800)
   await go(p, '#/stock/9999/home', 1200)
   must(/找不到公司 9999/.test(await p.innerText('#s-title')), '標題：' + await p.innerText('#s-title'))
-  for (const id of ['s-valcard', 's-repcard', 's-qcard', 's-news', 's-prev', 's-next']) must(!(await p.isVisible('#' + id)), id + ' 仍顯示')
+  for (const id of ['s-valcard', 's-repcard', 's-qcard', 's-qadd', 's-repmain', 's-tabs', 's-news', 's-prev', 's-next']) must(!(await p.isVisible('#' + id)), id + ' 仍顯示')
   const t = await p.innerText('#pg-stock'); must(!/台積電|2330/.test(t), '畫面仍有上一家的內容：' + t.slice(0, 120))
   await shot(p, 'stock_9999')
   await go(p, '#/stock/2330/home', 1500); await waitVal(p)
-  must(await p.isVisible('#s-valcard') && await p.isVisible('#s-qcard'), '回到存在的公司後卡片沒恢復')
+  must(await p.isVisible('#s-valcard') && await p.isVisible('#s-qadd'), '回到存在的公司後卡片沒恢復')
   await p.context().close(); return ''
 })
 
@@ -155,12 +155,14 @@ await check('狀態頁、說明頁、報告與新聞設定：不顯示內部備�
 await check('估價判讀提醒：個股頁與說明頁顯示「偏貴警示／不是目標價」', async () => {
   const want = /安全邊際是偏貴警示，不是買進訊號.*中心值是模型估算，不是目標價/
   const p = await open('#/stock/2330/home'); await waitVal(p)
+  await p.evaluate(() => { document.getElementById('s-vmore').open = true }) // 判讀說明預設收合（C-36）
   must(want.test(await p.innerText('#s-vread')), '個股頁沒有判讀提醒')
   must(await p.locator('#s-vread').evaluate((x) => x.scrollWidth <= x.clientWidth + 1), '個股頁判讀提醒被截斷')
   await go(p, '#/help')
   must(want.test(await p.innerText('#hp-vread')), '說明頁沒有判讀提醒')
   const m = await open('#/stock/2330/home', { width: 390, height: 844 }); await waitVal(m)
   must(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '手機個股頁出現水平捲動')
+  await m.evaluate(() => { document.getElementById('s-vmore').open = true }) // 判讀說明預設收合（C-36）
   must(want.test(await m.innerText('#s-vread')), '手機個股頁沒有判讀提醒')
 })
 

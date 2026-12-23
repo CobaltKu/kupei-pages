@@ -36,6 +36,7 @@ await check('搜尋：跳至 2330 並找得到', async () => {
 await check('個股頁（有明細）：分數樹與展開', async () => {
   await p.goto(BASE + '#/stock/2330/home')
   await p.waitForFunction(() => document.querySelectorAll('#s-tree tr').length >= 12, null, { timeout: 30000 })
+  await p.click('#s-tabs [data-stab="score"]') // 評分樹在「評分明細」分頁（C-36）
   await p.click('#s-tree tr.lv1 .tog'); await p.waitForTimeout(400)
   const n = await p.$$eval('#s-tree tr', x => x.length); must(n > 12, '展開後列數 ' + n); return n + ' 列'
 })

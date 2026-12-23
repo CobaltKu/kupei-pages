@@ -128,12 +128,12 @@ try{
  await check('390px: 1218 card no horizontal overflow',async()=>{
   const r=await page('1218',{viewport:{width:390,height:844}});must(!r.hidden,'hidden');
   must(await r.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');
-  const order=await r.p.evaluate(()=>{const a=document.getElementById('s-valcard').getBoundingClientRect().top,b=document.getElementById('s-reccard').getBoundingClientRect().top,t=document.querySelector('#s-tree').getBoundingClientRect().top;return [a<b,b<t];});
+  const order=await r.p.evaluate(()=>{const a=document.getElementById('s-valcard').getBoundingClientRect().top,b=document.getElementById('s-reccard').getBoundingClientRect().top,t=document.getElementById('s-news').getBoundingClientRect().top;return [a<b,b<t];});
   must(order[0]&&order[1],'mobile order '+order);
   if(process.env.SHOTS){await r.p.locator('#s-reccard').screenshot({path:path.join(process.env.SHOTS,'rec_1218_390.png')});}
   await r.c.close();
  });
- if(process.env.SHOTS)await check('desktop screenshot 1219',async()=>{const r=await page('1219');await r.p.locator('#pg-stock .split>.right').screenshot({path:path.join(process.env.SHOTS,'rec_1219_desktop.png')});await r.c.close();});
+ if(process.env.SHOTS)await check('desktop screenshot 1219',async()=>{const r=await page('1219');await r.p.locator('#s-ov').screenshot({path:path.join(process.env.SHOTS,'rec_1219_desktop.png')});await r.c.close();});
 }finally{await browser.close()}
 if(errors.length)results.push({name:'browser errors',status:'FAIL',errors});
 const evidence={status:results.every(x=>x.status==='PASS')?'PASS':'FAIL',server_run:delivery.run,results};

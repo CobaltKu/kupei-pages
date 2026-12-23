@@ -25,6 +25,7 @@ async function open(hash, vp) {
   p.on('pageerror', (e) => errs.push('JS 錯誤：' + e.message))
   await p.goto(BASE + hash)
   await p.waitForFunction(() => document.getElementById('loading')?.hidden && document.querySelectorAll('#s-tree tr').length >= 12, null, { timeout: 40000 })
+  await p.click('#s-tabs [data-stab="score"]') // 評分樹在「評分明細」分頁（C-36）
   await p.waitForTimeout(300)
   return p
 }
@@ -68,11 +69,12 @@ for (const [label, vp] of [['桌機', { width: 1440, height: 900 }], ['手機（
     await p.click('#s-tree tr.lv1 [data-tog]'); await p.waitForSelector('#s-tree tr.lv2', { timeout: 5000 })
     await p.click('#s-tree tr.lv1 [data-tog]'); await p.waitForFunction(() => !document.querySelector('#s-tree tr.lv2'), null, { timeout: 5000 }); await p.context().close()
   })
-  await check(`${label}：個股問題卡片小字說明精簡，狀態列不重複`, async () => {
+  await check(`${label}：沒有問題時不顯示問題區塊；新增表單的說明精簡、狀態列不重複`, async () => {
     const p = await open('#/stock/2330/home', vp)
-    await p.waitForFunction(() => /個股問題|記錄需外部/.test(document.getElementById('q-body')?.innerText || ''), null, { timeout: 15000 })
+    await p.waitForSelector('#s-qadd:visible', { timeout: 15000 }); must(!(await p.isVisible('#s-qcard')), '沒有問題時不該顯示問題區塊')
+    await p.click('#s-qadd'); must(await p.isVisible('#q-text') && !(await p.isVisible('#s-tv')), '按新增問題要回到總覽並打開表單')
     const t = await p.innerText('#q-body')
-    must(t.includes('記錄需外部資訊或公司說明的問題；每則最多 1,000 字、每家公司最多 100 則，已刪除可恢復。'), '說明：' + t.slice(0, 200))
+    must(t.includes('每則最多 1,000 字、每家公司最多 100 則'), '說明：' + t.slice(0, 200))
     must(!/評分內容在報告 2a|已刪除最多保留 50 則|只收需要外部資訊/.test(t), '舊說明還在：' + t.slice(0, 200))
     must((t.match(/各裝置同步|登入帳號/g) || []).length <= 1, '登入／同步說明重複：' + t.slice(0, 200))
     await p.context().close()

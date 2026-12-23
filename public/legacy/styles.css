@@ -159,9 +159,39 @@ tr.dropbefore td{box-shadow:inset 0 2px 0 var(--accent)}
 .xbtn{all:unset;cursor:pointer;color:var(--faint);width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
 .xbtn:hover{color:var(--up);background:#2A2020}
 /* stock page */
-.split{display:flex;gap:12px;flex:1 1 auto;min-height:0}
-.split > .left{flex:1 1 58%;min-width:0;display:flex;flex-direction:column;min-height:0}
-.split > .right{flex:1 1 42%;min-width:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0}
+/* 個股頁（C-36，2026-12-23）：總覽＋評分明細兩個分頁，整頁只有一個直向捲動區 */
+#pg-stock{overflow-y:auto;overflow-x:hidden}
+#pg-stock>*{flex:0 0 auto;width:100%;max-width:1280px;margin-left:auto;margin-right:auto}
+.scol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.scol:empty{display:none}
+.schd{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.sttl{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.spx{text-align:right;font-size:18px;font-weight:700}.spx .sub{font-weight:400;font-size:11px;justify-content:flex-end}.spx .chg{font-size:13px}
+.stabs{position:sticky;top:0;z-index:6;display:flex;gap:2px;background:var(--bg);border-bottom:1px solid var(--line2)}
+.stabs button{all:unset;box-sizing:border-box;cursor:pointer;height:40px;line-height:38px;padding:0 14px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;text-align:center}
+.stabs button.on{color:var(--text);border-color:var(--accent);font-weight:700}
+.stabs button:focus-visible,.smaj button:focus-visible,.smore:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.stabs .sadd{margin-left:auto;font-size:12px;color:var(--accent)}
+.sg2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px}
+.sg2>#s-news,.sg2>#s-repcard{align-self:start}
+#s-tv .tablewrap{overflow:visible}#s-tv .tree th{top:41px}
+.smaj{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}.smaj:empty,#s-vlimits:empty,#s-flags:empty{display:none}
+.smaj button{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;padding:4px 6px;border:1px solid var(--line2);border-radius:6px;line-height:1.35}
+.smaj .n{font-size:10.5px;color:var(--text2);white-space:nowrap}.smaj .s{font-size:14px;color:var(--text)}.smaj .r{font-size:10px;color:#B9C1C8;white-space:nowrap}
+.smaj .placeholder{grid-column:1/-1}
+.svmore{font-size:11px;color:var(--faint);flex:1 0 100%}.svmore summary{cursor:pointer;color:var(--accent)}.svmore .flags{margin-top:6px}
+.srow{padding:8px 0;border-top:1px solid var(--line);line-height:1.65;color:var(--text2);overflow-wrap:anywhere}.srow:first-child{border-top:0;padding-top:0}
+.srow .h{display:flex;gap:8px;align-items:baseline;color:var(--text);font-weight:700}.srow .h>span:first-child{flex:1;min-width:0}
+.srow .lab{color:var(--accent);font-weight:700;margin-right:6px}.srow .ref{color:#737C84;font-size:10.5px}
+.svd{white-space:nowrap;font-size:12px;color:var(--text2)}.svd.y{color:#6FB7D9}.svd.n{color:#F0A23A}
+.smore{all:unset;cursor:pointer;color:var(--accent);font-size:12px;margin-left:4px}
+.stag{font-size:11px;border:1px solid var(--line2);border-radius:4px;padding:0 6px;color:var(--text2);white-space:nowrap}.stag.w{border-color:var(--warn);color:var(--warn)}.stag.a{border-color:var(--accent);color:var(--accent)}
+.card.slts{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.slt{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:20px;padding:3px 12px 3px 9px;white-space:nowrap}
+.slt i,.slg i{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid #6FB7D9;background:#6FB7D9}
+.slt.n{border-color:rgba(240,162,58,.55)}.slt.n i,.slg i.n{border-color:#F0A23A;background:none}.slt.m i{border-color:var(--muted);background:none}
+.slg{gap:5px}
+.sacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.sacts a.btn{text-decoration:none}
 table.tree{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
 .tree th{position:sticky;top:0;background:var(--surface2);color:var(--muted);font-weight:500;text-align:left;padding:0 10px;height:36px;border-bottom:1px solid var(--line2);z-index:2}
 .tree td{padding:7px 10px;border-bottom:1px solid #22272C;vertical-align:top}
@@ -299,7 +329,7 @@ main{position:relative}
 .cal .d.on{background:var(--accent);color:#1A1208;font-weight:700}
 .cal .d:focus-visible{outline:2px solid var(--accent)}
 /* V6：個股問題管理、報告全文、手機補強 */
-.q{border-top:1px solid var(--line);padding-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:start;font-size:12px;color:var(--text2)}
+.q{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--text2)}.q:first-child{border-top:0;padding-top:0}.q>.qt{flex:1 1 230px;min-width:0;overflow-wrap:anywhere}.q.done>.qt{color:var(--faint)}
 .q .qid{font-family:"IBM Plex Mono",Consolas,monospace;color:var(--faint);font-size:11px}
 .qb{font-size:11px;padding:1px 6px;border-radius:4px;white-space:nowrap}
 .qb-新增{background:#1E3A5F;color:#9CC8FF}.qb-仍成立{background:#3A3220;color:var(--warn)}.qb-已解除{background:#1E3B2B;color:#7FD3A3}.qb-無法判斷{background:#2A2D31;color:var(--muted)}
@@ -363,9 +393,6 @@ main{position:relative}
   .tabs::-webkit-scrollbar{display:none}
   .tabs .tab{flex:0 0 auto;white-space:nowrap}
   .tabs .tabmore{flex:0 0 auto;white-space:nowrap}
-  .split>.left{flex:0 0 auto}
-  .split .tablewrap{overflow:visible}
-  .split>.right{overflow:visible}
   .tree thead{display:none}
   .tree tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid #22272C}
   .tree td{border-bottom:0}
@@ -383,12 +410,12 @@ main{position:relative}
   .meta{align-items:flex-start}
   .banner{font-size:11px;padding:5px 8px}
   .banner span:not(:first-child){display:none}
-  #pg-stock header.ph{flex-wrap:nowrap;gap:8px}
+  #pg-stock header.ph{flex-wrap:wrap;gap:4px 8px}#pg-stock header.ph>div:nth-child(2){flex:1 1 0}#pg-stock header.ph>.grow{display:none}
   #pg-stock header.ph h1{font-size:16px}
   .hide-m{display:none !important}
   .grid .fz,.grid .jr{position:static}
   .legend{display:none}
-  .split,.newsgrid,.two{flex-direction:column;overflow:auto}
+  .newsgrid,.two{flex-direction:column;overflow:auto}
   .vrow{grid-template-columns:repeat(3,minmax(0,1fr))}
   .vrow .v{font-size:12px}
   .mbasis{display:block}
@@ -417,11 +444,16 @@ main{position:relative}
   .nsdlg .kwrow{grid-template-columns:minmax(0,1fr) auto}.nsdlg .kwrow>.chips{grid-column:1/-1}.nsdlg .kwrow>span:last-child{grid-row:1;grid-column:2}
   .hnlist{grid-template-columns:minmax(0,1fr)}.hart a{font-size:15px}
   .loading{z-index:65}
-  #pg-stock .split>.right{display:contents}
-  #s-valcard{order:1}#s-reccard{order:1}#pg-stock .split>.left{order:2}#s-repcard{order:3}#s-qcard{order:4}#s-news{order:5}
-  #pg-stock .split{gap:10px}
+  #pg-stock,.scol,.sg2{gap:10px}
+  .sg2{grid-template-columns:minmax(0,1fr)}
+  .smaj{grid-template-columns:repeat(6,minmax(0,1fr))}.smaj button{padding:4px 5px;min-height:44px}
+  .stabs button{flex:1;height:44px;line-height:42px;padding:0 4px}.stabs .sadd{flex:0 0 auto;padding:0 10px}
+  .spx{order:4;flex:1 0 100%;display:flex;gap:4px 10px;align-items:baseline;text-align:left}
+  .slts h2{flex:1 0 100%}
+  .smore{padding:9px 6px;margin:-9px 0}
+  #pg-stock .btn.sm,#pg-stock .sacts .btn{min-height:36px}
   .rtwo{flex-direction:column;overflow:auto}.rtwo>.r{display:none}
-  .q{grid-template-columns:auto minmax(0,1fr)}.q .qa{grid-column:1/-1;justify-content:flex-end}
+  .q .qa .inp{font-size:16px}
   /* 設定頁卡片標題（例如「個股新聞」）不折行，說明文字換到下一行 */
   .settings .card>div:first-child{flex-wrap:wrap}
   .settings .card h2{white-space:nowrap;flex:0 0 auto}

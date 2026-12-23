@@ -58,6 +58,7 @@ async function stock(id, map, vp) {
   await p.waitForFunction(() => document.getElementById('loading')?.hidden && /估價基準日 \d/.test(document.getElementById('s-vbase')?.textContent || '')
     && !/行情尚未接上/.test(document.getElementById('s-vbase')?.textContent || '') && /中心\s*[\d,.]+/.test(document.getElementById('s-val')?.innerText || ''), null, { timeout: 40000 })
   await p.waitForTimeout(200)
+  await p.evaluate(() => { const d = document.getElementById('s-vmore'); if (d) d.open = true }) // 次要說明預設收合（C-36）
   return p
 }
 const kv = (p) => p.$$eval('#s-val > div', (xs) => Object.fromEntries(xs.map((x) => [x.querySelector('.k').innerText.replace(/\s*⚠/, '').trim(), x.querySelector('.v').innerText.trim()])))

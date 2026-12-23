@@ -115,10 +115,11 @@ for (const [label, vp] of [['桌機', { width: 1280, height: 900 }], ['手機（
     must(/2330 台積電｜法說會、外資/.test(t) && !/2330 台積電｜台積電/.test(t), '標題列只列主題詞：' + t.slice(0, 120))
     must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '不該橫向捲動'); await p.context().close()
   })
-  await check(`${label}：沒有主題詞（只有名稱、代號）→ 不送請求並提示；設定頁同步提示`, async () => {
-    reset(); const p = await open('#/news/s2330', { groups: G2, stock: S1(['台積電', '2330']) }, vp)
-    must(M.calls.filter((q) => q.kind === 'stock').length === 0, '不該送請求：' + JSON.stringify(M.calls))
-    must(/至少要 1 個主題詞/.test(await text(p, '#n-main')), '新聞頁：' + (await text(p, '#n-main')).slice(0, 160))
+  await check(`${label}：沒有主題詞（只有名稱、代號）→ 基本新聞：一般查詢後只留標題含公司名稱或（代號）者；設定頁同步說明`, async () => {
+    reset({ items: [A_ITEM, { ...B_ITEM, title: '外資買超（2330）一萬張' }, { ...B_ITEM, title: '電話 02-2330-1234 詐騙', url: 'https://news.example.com/s3' }, { ...B_ITEM, title: '價格（2330 元）', url: 'https://news.example.com/s5' }, { ...B_ITEM, title: '只提到先進製程', url: 'https://news.example.com/s4' }] })
+    const p = await open('#/news/s2330', { groups: G2, stock: S1(['台積電', '2330'], ['謠言']) }, vp)
+    const c = M.calls.filter((q) => !q.kind); must(c.length === 1 && !M.calls.some((q) => q.kind === 'stock') && c[0].q === '台積電,2330' && c[0].days === '5' && c[0].exclude === '謠言', '請求：' + JSON.stringify(M.calls))
+    const t = await text(p, '#n-main'); must(t.includes('台積電法說會釋出展望') && t.includes('外資買超（2330）') && !t.includes('02-2330') && !t.includes('2330 元') && !t.includes('只提到先進製程'), '新聞頁：' + t.slice(0, 260))
     await p.goto(BASE + '#/news-settings'); await p.waitForTimeout(1000)
     const warn = await p.$$eval('#ns-stocks [role=status]', (x) => x.map((e) => e.innerText)); must(warn.length === 1 && /還沒有主題詞/.test(warn[0]), '設定頁：' + JSON.stringify(warn)); await p.context().close()
   })
@@ -142,6 +143,7 @@ await check('設定頁：個股主題詞最多 10 個（名稱、代號不占名
 })
 await check('個股頁：新聞卡寫主題詞、不重複寫名稱代號；科技新報可停用、Google／Bing 只列出', async () => {
   reset({ items: [A_ITEM, B_ITEM] }); const p = await open('#/stock/2330/home', { groups: G2, stock: S1(['台積電', '2330', '法說會', '外資']) })
+  await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('s-news').scrollIntoView())
   await p.waitForFunction(() => /命中/.test(document.getElementById('s-news')?.innerText || ''), null, { timeout: 15000 })
   const t = await text(p, '#s-news'); must(/主題詞：法說會、外資/.test(t) && !/關鍵字：/.test(t), '卡片：' + t.slice(0, 160))
   await p.goto(BASE + '#/news-settings'); await p.waitForTimeout(1500)

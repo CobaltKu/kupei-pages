@@ -188,7 +188,8 @@ await check('快速翻 4 家（每家 300ms）只替停下來的那家打報告�
   const p = await open('#/watch', SEED); await p.waitForTimeout(800)
   const t0 = Date.now()
   for (const id of ['2330', '2317', '2454', '2308']) await go(p, `#/stock/${id}/watch:1`, 300)
-  await p.waitForTimeout(2500)
+  await p.waitForTimeout(2000); await p.evaluate(() => document.getElementById('s-news').scrollIntoView()) // 新聞捲到才查（C-36）
+  await p.waitForTimeout(1500)
   const rep = calls(/^\/api\/reports\//, t0).map((c) => c.path), news = calls(/^\/api\/news$/, t0)
   must(rep.length >= 1 && rep.every((x) => x.startsWith('/api/reports/2308')), '報告請求：' + JSON.stringify(rep))
   must(news.length === 1, '新聞請求 ' + news.length + ' 次（應只有停下來的 2308）')
@@ -205,16 +206,17 @@ await check('快速翻 4 家（每家 300ms）只替停下來的那家打報告�
   await p.context().close()
   return `報告 ${rep.length}、新聞 ${news.length}`
 })
-await check('卡片在畫面內：停留約 0.6 秒就載入（不用等 1.5 秒）；新聞頁不延遲', async () => {
+await check('卡片在畫面內：報告定位後約 0.6 秒就載入；新聞頁不延遲', async () => {
   const p = await open('#/watch', SEED); await p.waitForTimeout(800)
   const vis = await p.evaluate(() => { const r = document.getElementById('s-news')?.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.height)] : null })
   const t0 = Date.now()
   await go(p, '#/stock/2330/watch:1', 0)
+  await p.evaluate(() => document.getElementById('s-news').scrollIntoView())
   await p.waitForFunction(() => /台積電 法說會|此區間沒有/.test(document.getElementById('s-news')?.innerText || ''), null, { timeout: 5000 })
   const first = calls(/^\/api\/news$/, t0)[0]
   const ms = first ? first.t - t0 : null
   const inView = await p.evaluate(() => { const r = document.getElementById('s-news').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.height > 0 })
-  if (inView) must(ms != null && ms < 1400, `卡片可見時應在 1.5 秒內載入（${ms} ms）`)
+  if (inView) must(ms != null && ms < 2500, `報告定位後約 0.6 秒就該載入新聞（${ms} ms）`) // C-36：先等報告定位
   const t1 = Date.now()
   await go(p, '#/news/s2454', 0)
   await p.waitForFunction(() => /台積電 法說會/.test(document.getElementById('n-main')?.innerText || ''), null, { timeout: 5000 })

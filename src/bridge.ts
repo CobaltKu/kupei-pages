@@ -531,7 +531,7 @@ function fetchedIso(x: unknown, at: string | null): string | null {
 
 /* ---- 個股頁的延遲載入＋5 分鐘記憶體快取（報告、新聞） ----
  * 每進一家個股頁原本立刻打 reports＋requests（登入時）＋news，快速翻 10 家就撞到每 IP 每分鐘 30 次。
- * 改成：報告／新聞卡在畫面上連續可見 GATE_SEEN 毫秒，或停在這家的個股頁超過 GATE_DWELL 毫秒才抓；
+ * 改成：報告／新聞卡在畫面上連續可見 GATE_SEEN 毫秒才抓；報告另外在停留超過 GATE_DWELL 毫秒後也抓；
  * 還沒抓就離開的，等回到這家才繼續（不替已經離開的公司打 API）。不在個股頁發出的請求（新聞頁、報告設定）不等。
  * 結果依查詢在記憶體留 5 分鐘，上一家／下一家來回不重打；失敗不快取。
  */
@@ -567,6 +567,8 @@ window.addEventListener('hashchange', () => {
 function cardVisible(id: string): boolean {
   const el = document.getElementById(id)
   if (!el || document.visibilityState !== 'visible') return false
+  // 報告還在載入時頁面很短，新聞區會暫時露在畫面內：等報告定位後才算看到
+  if (id === 's-news' && document.getElementById('s-repmain')?.getAttribute('aria-busy') === 'true') return false
   const r = el.getBoundingClientRect()
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth
 }
@@ -579,7 +581,8 @@ function gateTick() {
     if (pageCode !== w.code) continue // 已經離開這家：等回來再說
     if (cardVisible(w.card)) { if (!seenSince.has(w.card)) seenSince.set(w.card, now) } else seenSince.delete(w.card)
     const seen = seenSince.get(w.card)
-    if (now - pageSince >= GATE_DWELL || (seen != null && now - seen >= GATE_SEEN)) { waiters.splice(i, 1); w.resolve() }
+    // 個股新聞在總覽最下方：只有真的捲到（可見）才查，切在評分明細或沒往下看都不打（C-36；未快取查詢每 IP 每分鐘 6 次）
+    if ((w.card !== 's-news' && now - pageSince >= GATE_DWELL) || (seen != null && now - seen >= GATE_SEEN)) { waiters.splice(i, 1); w.resolve() }
   }
   if (!waiters.length) { window.clearInterval(gateTimer); gateTimer = 0 }
 }
@@ -852,6 +855,17 @@ const mediaSeen = new Set<string>()
  * 個股新聞（有 gate）走 kind=stock（2026-10-31，NEWS-05）：公司名稱、代號分開傳（不占名額），主題詞 1～10 個；標題＋摘要要命中
  * 「名稱或代號＋至少 1 個主題詞」，或「沒命中名稱代號但至少 2 個不同主題詞」。主題詞等於或包含於名稱／代號的拿掉（後端也會拿掉），去掉後沒有 → 不送出。
  */
+/**
+ * 個股基本新聞（C-36，2026-12-23）：沒有主題詞或非自選公司。走既有的一般查詢 q=名稱,代號（OR），
+ * 再只留標題含公司名稱或「（代號）」的——一般查詢雜訊很多，代號單獨出現（例如股價、電話）不算。
+ */
+async function fetchBasicNews(code: string, name: string, ex: string[]): Promise<Reply> {
+  const x = terms(ex), nm = name.replace(/\*$/, '').toLowerCase(), byCode = new RegExp(`[（(]\\s*${code}\\s*[）)]`)
+  let d: Json
+  try { d = (await gated(code, 's-news', `news|b${code}|${x.join(',')}|5`, () => client.news({ q: terms([name, code]), ...(x.length ? { exclude: x } : {}), days: 5 }))) as unknown as Json } catch (e) { const r = errReply(e); if (isObj(r.data)) (r.data as Json).scope = 'stock'; return r }
+  const items = (Array.isArray(d?.items) ? d.items : []).filter((i: any) => isObj(i) && typeof i.title === 'string' && (i.title.toLowerCase().includes(nm) || byCode.test(i.title)))
+  return newsReply({ ...d, items }, { precise: false, basic: true, scope: 'stock' })
+}
 async function fetchNews(kw: string[], ex: string[], days: 1 | 3 | 5, gate?: { code: string; name: string }): Promise<Reply> {
   const ident = gate ? [gate.code, gate.name].map((s) => s.toLowerCase()) : []
   const q = gate ? terms(kw, 40).filter((t) => !ident.some((i) => i.includes(t.toLowerCase()))).filter((t, i, a) => a.findIndex((u) => u.toLowerCase() === t.toLowerCase()) === i).slice(0, 10) : terms(kw)
@@ -863,6 +877,10 @@ async function fetchNews(kw: string[], ex: string[], days: 1 | 3 | 5, gate?: { c
   const load = (): Promise<any> => gate ? client.news({ kind: 'stock', code: gate.code, name: gate.name, topics: q, ...(x.length ? { exclude: x } : {}), days }) : client.news({ kind: 'industry', q, ...(x.length ? { exclude: x } : {}), days })
   let d: Json
   try { d = (await (gate ? gated(gate.code, 's-news', key, load) : cached5(key, load))) as unknown as Json } catch (e) { const r = errReply(e); if (gate && isObj(r.data)) (r.data as Json).scope = 'stock'; return r }
+  return newsReply(d, { precise: true, scope: gate ? 'stock' : 'industry' })
+}
+/** 後端新聞回應 → 畫面用的形狀（精準與基本查詢共用） */
+function newsReply(d: Json, extra: Json): Reply {
   const off = new Set(newsSettings().disabled)
   const articles = (Array.isArray(d?.items) ? d.items : []).slice(0, 50).filter((i: any) => isObj(i) && typeof i.title === 'string' && i.title)
     .map((i: any) => {
@@ -879,7 +897,7 @@ async function fetchNews(kw: string[], ex: string[], days: 1 | 3 | 5, gate?: { c
     })
     .filter((a: Json) => !off.has(a.source_name)) // 新聞設定裡停用的媒體（依媒體名稱比對）
   return ok({
-    articles, excluded: [], precise: true, scope: gate ? 'stock' : 'industry', generated_at: isoOrNull(d?.fetchedAt), source: str(d?.source, 40),
+    articles, excluded: [], ...extra, generated_at: isoOrNull(d?.fetchedAt), source: str(d?.source, 40),
     retrieval_limitations: [...['RSS_METADATA_ONLY'], ...(d?.stale === true ? ['STALE'] : []), ...(d?.partial === true ? ['PARTIAL'] : [])],
   })
 }
@@ -976,10 +994,10 @@ async function reportList(code: string): Promise<Reply> {
   // 自己的請求只有登入權杖讀得到；沒登入就不問（不是錯誤）。快取依帳號分開
   const user = userKey()
   const reqP = user
-    ? gated(code, 's-report', `reqs|${code}|${user}`, () => client.reportRequests(code)).then((d) => (Array.isArray(d) ? d : []), () => null)
+    ? gated(code, 's-repmain', `reqs|${code}|${user}`, () => client.reportRequests(code)).then((d) => (Array.isArray(d) ? d : []), () => null)
     : Promise.resolve(null)
   let list: unknown
-  try { list = await gated(code, 's-report', `reports|${code}`, () => client.reports(code)) } catch (e) { void reqP.catch(() => {}); return errReply(e) }
+  try { list = await gated(code, 's-repmain', `reports|${code}`, () => client.reports(code)) } catch (e) { void reqP.catch(() => {}); return errReply(e) }
   const all = (Array.isArray(list) ? list : []).map(adaptReportItem).filter(Boolean) as Json[]
   const time = (x: Json, k: string) => (x[k] ? Date.parse(x[k]) : 0)
   all.sort((a, b) => time(b, 'published_at') - time(a, 'published_at'))
@@ -1061,7 +1079,7 @@ async function reportOne(code: string, period: string, rev: string): Promise<Rep
   // 契約的 rev 是正整數（client.report 收 number）
   if (!SAFE_SEG.test(period) || !/^\d{1,9}$/.test(rev)) return { ok: false, status: 400, data: { error_code: 'REPORT_NOT_FOUND' } }
   let d: Json
-  try { d = (await gated(code, 's-report', `report|${code}|${period}|${rev}`, () => client.report(code, period, Number(rev)))) as unknown as Json } catch (e) { return errReply(e, 'REPORT_NOT_FOUND') }
+  try { d = (await gated(code, 's-repmain', `report|${code}|${period}|${rev}`, () => client.report(code, period, Number(rev)))) as unknown as Json } catch (e) { return errReply(e, 'REPORT_NOT_FOUND') }
   const r = adaptReportItem(d)
   if (!r) return { ok: false, status: 502, data: { error_code: 'REPORT_NOT_FOUND' } }
   // summary 原樣當純文字交給 UI（UI 跳脫後只把換行轉 <br>，不解析 markdown）；發布契約格式則先驗證，通過才給章節
@@ -1283,7 +1301,11 @@ async function req(method: string, path: string, body?: unknown, headers?: Recor
       if (!name) return { ok: false, status: 404, data: { error_code: 'COMPANY_NOT_FOUND' } }
       const s = newsSettings().stock[id]
       // 沒設定過 → 預設「公司名稱、代號」（與 app.js stockKw 的預設相同）；設過就用設定的關鍵字與排除字
-      return await fetchNews(s ? s.kw : [], s ? s.ex : [], 5, { code: id, name }) // 個股頁上延遲載入；沒設定過＝沒有主題詞（名稱與代號自動帶入）
+      // 非自選公司（basic=1）或沒有主題詞（名稱與代號不算）→ 基本新聞；有主題詞沿用 NEWS-05 精準查詢
+      if (new URLSearchParams(qs).get('basic') === '1') return await fetchBasicNews(id, name, [])
+      const ident = [id, name].map((v) => v.toLowerCase())
+      if (!s || !s.kw.some((k) => k.trim() && !ident.some((i) => i.includes(k.trim().toLowerCase())))) return await fetchBasicNews(id, name, s ? s.ex : [])
+      return await fetchNews(s.kw, s.ex, 5, { code: id, name }) // 個股頁上延遲載入
     }
     // 新聞來源：目前新聞結果中出現過的媒體（可停用）＋聚合器（只列出，不能停用）
     if (m === 'GET' && p === '/news/sources') return await newsSourcesReply()
