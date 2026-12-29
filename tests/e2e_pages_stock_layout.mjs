@@ -38,7 +38,7 @@ const track = (o = {}, d = {}) => ({
 const M = { reports: [], news: [], items: [] }
 const put = (rev, summary, tracking, extra = {}) => {
   M.reports = M.reports.filter((r) => r.rev !== rev)
-  const r = { period: '2026Q3', rev, status: 'PUBLISHED', title: '2330 台積電 2026Q3 正式報告', generatedAt: '2026-12-05T00:10:00Z', url: null, files: [], summary, ...extra }
+  const r = { period: '2026Q3', rev, status: 'PUBLISHED', title: '2330 台積電 2026Q3 正式報告', generatedAt: '2026-12-05T00:10:00Z', publishedAt: '2026-12-05T01:00:00Z', url: null, files: [], summary, ...extra }
   if (tracking !== undefined) r.tracking = tracking
   M.reports.push(r)
 }
@@ -51,7 +51,7 @@ async function mock(route) {
   if (/\/requests$/.test(path)) return json(200, { requests: [] })
   const m = path.match(/^\/api\/reports\/(\d{4})\/([^/]+)\/(\d+)$/)
   if (m) { const x = M.reports.find((q) => q.period === m[2] && String(q.rev) === m[3]); return x ? json(200, x) : json(404, { error: { code: 'NOT_FOUND', message: 'nf' } }) }
-  if (/^\/api\/reports\/\d{4}$/.test(path)) return json(200, { reports: M.reports.map(({ summary, lineage, ...x }) => x) })
+  if (/^\/api\/reports\/\d{4}$/.test(path)) return json(200, { reports: M.reports.map(({ summary, lineage, ...x }) => ({ ...x, current: x.rev === Math.max(...M.reports.map((q) => q.rev)) })) })
   return json(404, { error: { code: 'NOT_FOUND', message: 'nf' } })
 }
 const SEED = {

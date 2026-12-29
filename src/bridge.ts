@@ -11,6 +11,7 @@
  */
 import './bridge.css'
 import { createKupeiClient, KupeiError, quoteOf } from './kupei-client'
+import { createReportPublishing, redirectPublishing } from './report-publishing'
 import type { Dataset } from './kupei-client'
 import type { History as Hist, LatestResponse, LiveQuotes, TreeNode } from './kupei-types'
 
@@ -62,7 +63,9 @@ const summaryMeta = new Map<string, MetaMap | null>() // run → company_meta
 const postStatus = new Map<string, number>() // 代號 → 最後一次產生請求的 HTTP 狀態
 function wrapFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-  return fetch(input, init).then(async (res) => {
+  // REPORT-05 的四個端點：換成真正的網址（見 report-publishing.ts）；其他請求不變
+  const [to, toInit] = redirectPublishing(BASE, url, init)
+  return fetch(to === url ? input : to, toInit).then(async (res) => {
     const sm = /\/data\/([^/?#]+)\/summary\.json(?:[?#]|$)/.exec(url)
     if (sm && res.ok) {
       const body = await res.json()
@@ -99,6 +102,9 @@ const client = createClientQuietly({
     if (canSync()) void onLogin() // 改密碼換新權杖（同一帳號）：照樣走換帳號判斷（pullAll 比對 owner）
   },
 })
+
+/** REPORT-05 四個端點（starter 沒有，見 report-publishing.ts） */
+const publishing = createReportPublishing(client)
 
 /* ---------------- 資料轉換：Dataset → UI 形狀 ---------------- */
 
@@ -940,7 +946,9 @@ function adaptReportItem(r: any): Json | null {
   if (!period || !rev || !SAFE_SEG.test(period) || !SAFE_SEG.test(rev)) return null
   return {
     period, revision: rev, status: REPORT_ST.includes(r.status) ? r.status : 'UNKNOWN', title: str(r.title, 200),
-    published_at: isoOrNull(r.generatedAt), url: httpsUrl(r.url),
+    // 發布時間與產生時間分開：沒有正式發布過的（草稿、早期直接上架的）published_at 是 null，不拿產生時間代替
+    published_at: isoOrNull(r.publishedAt), generated_at: isoOrNull(r.generatedAt),
+    current: typeof r.current === 'boolean' ? r.current : null, url: httpsUrl(r.url),
     files: (Array.isArray(r.files) ? r.files : []).slice(0, 50).filter((f: any) => isObj(f) && typeof f.name === 'string')
       .map((f: any) => ({ name: str(f.name, 200), url: httpsUrl(f.url) })),
     tracking: pickTracking(r.tracking),
@@ -989,6 +997,24 @@ function pickSettings(x: any): Json | null {
   const strs = (a: unknown, n: number) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string').slice(0, n).map((s: string) => s.slice(0, 50)) : [])
   return { keywords: strs(x.keywords, 10), include_news: x.includeNews !== false, focus_majors: strs(x.focusMajors, 12), compare_previous: x.comparePrevious !== false, input_count: Array.isArray(x.inputIds) ? Math.min(x.inputIds.length, 20) : 0 }
 }
+/**
+ * 逐期現行版：以清單每筆的 current 標記為準，每期最多一筆 true；不用版次、狀態或時間推定。
+ * 該期有已發布版次缺標記、重複 true、或 true 標在非已發布的版次＝無法確認：整期的標記改成 null。
+ * 回整家公司的狀態：OK（最新有現行版的一期）｜NONE（後端明確標示都不是現行版）｜UNKNOWN（最新的一期無法確認）
+ */
+function resolveCurrent(all: Json[]): { state: string; item: Json | null } {
+  const periods = [...new Set(all.filter((r) => r.status === 'PUBLISHED' || r.current === true).map((r) => r.period as string))].sort().reverse()
+  let state = 'NONE', item: Json | null = null
+  for (const p of periods) {
+    const rows = all.filter((r) => r.period === p), on = rows.filter((r) => r.current === true)
+    const bad = on.length > 1 || on.some((r) => r.status !== 'PUBLISHED') || rows.some((r) => r.status === 'PUBLISHED' && r.current === null)
+    if (bad) rows.forEach((r) => { r.current = null })
+    if (state !== 'NONE') continue
+    if (bad) state = 'UNKNOWN'
+    else if (on.length) { state = 'OK'; item = on[0] }
+  }
+  return { state, item }
+}
 const userKey = () => client.getSession()?.username ?? ''
 async function reportList(code: string): Promise<Reply> {
   // 自己的請求只有登入權杖讀得到；沒登入就不問（不是錯誤）。快取依帳號分開
@@ -1000,10 +1026,14 @@ async function reportList(code: string): Promise<Reply> {
   try { list = await gated(code, 's-repmain', `reports|${code}`, () => client.reports(code)) } catch (e) { void reqP.catch(() => {}); return errReply(e) }
   const all = (Array.isArray(list) ? list : []).map(adaptReportItem).filter(Boolean) as Json[]
   const time = (x: Json, k: string) => (x[k] ? Date.parse(x[k]) : 0)
-  all.sort((a, b) => time(b, 'published_at') - time(a, 'published_at'))
+  const { state: current_state, item: current } = resolveCurrent(all)
+  // 現行版放第一筆；其餘依發布時間新到舊，沒有發布時間的排後面（已發布先於草稿，再依產生時間）
+  all.sort((a, b) => Number(b === current) - Number(a === current) || time(b, 'published_at') - time(a, 'published_at')
+    || Number(b.status === 'PUBLISHED') - Number(a.status === 'PUBLISHED') || time(b, 'generated_at') - time(a, 'generated_at'))
   const rq = await reqP
   const requests = rq ? (rq.map(adaptRequest).filter(Boolean) as Json[]).sort((a, b) => time(b, 'created_at') - time(a, 'created_at')) : null
   return ok({
+    current_state, current: current ? { period: current.period, rev: Number(current.revision) } : null,
     periods: all.filter((r) => r.status === 'PUBLISHED' || r.status === 'DRAFT'),
     failed: all.filter((r) => r.status === 'FAILED'),
     requests, current_request: requests ? requests.find((q) => q.status === 'QUEUED' || q.status === 'RUNNING') ?? null : null,
@@ -1013,6 +1043,8 @@ async function reportList(code: string): Promise<Reply> {
  * Codex 管線把「發布 metadata＋六類白名單章節純文字」放進報告的 summary（JSON，format 固定為下列字串）；
  * 這裡 fail-closed 驗證：任何一項不符就整份不顯示，不退回把 JSON 當文字秀。沒有這個 format 的 summary 照舊當純文字。 */
 const PUB_FORMAT = 'kupei-report-publication/1'
+/** REPORT-05：/2＝/1 全部內容＋overview、charts */
+const PUB_FORMAT2 = 'kupei-report-publication/2'
 const PUB_SECTIONS: [string, string][] = [
   ['short_term_check', '短期投資條件檢核'], ['valuation', '中心價位與本益比預估'], ['growth_driver', '主力成長動能'],
   ['thesis_counter', '論點與反證'], ['limits', '資料限制與待確認事項'], ['report_info', '報告資訊與最新簽章'],
@@ -1026,14 +1058,73 @@ function pickSignoff(x: any): Json | null {
   if (/待簽/.test(x.result)) return null
   return { role: str(x.role, 40), signer: str(x.signer, 40), signed_at: str(x.signed_at, 40), report_version: str(x.report_version, 60), evidence: str(x.evidence, 80), result: str(x.result, 200) }
 }
+/* ---- REPORT-05 presentation（重點、五項條件、四張圖；/2 內建或 /1 附掛，形狀相同）----
+ * 嚴格白名單：缺鍵、多鍵、順序錯、重複、時間未遞增、非有限值、超過上限都整份不採用，不補值、不截斷。 */
+const COND_IDS = ['kupei_events', 'margin_of_safety', 'short_term_momentum', 'market_expectation', 'bear_thesis']
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+const QUARTER = /^\d{4}Q[1-4]$/
+const keysAre = (x: any, keys: string[]) => isObj(x) && Object.keys(x).length === keys.length && keys.every((k) => k in x)
+const fin = (x: unknown) => typeof x === 'number' && Number.isFinite(x)
+const finOrNull = (x: unknown) => x === null || fin(x)
+/** 單欄 1～1,000（UTF-16） */
+const text1k = (x: unknown) => typeof x === 'string' && !!x.trim() && x.length <= 1000
+function pointsOk(a: any, max: number, time: string, re: RegExp, keys: string[], row: (r: any) => boolean): boolean {
+  if (!Array.isArray(a) || !a.length || a.length > max) return false
+  let prev = ''
+  return a.every((r) => {
+    if (!keysAre(r, [time, ...keys]) || typeof r[time] !== 'string' || !re.test(r[time]) || r[time] <= prev || !row(r)) return false
+    prev = r[time]
+    return true
+  })
+}
+const rangeOk = (x: any) => x === null || (keysAre(x, ['lower', 'center', 'upper']) && finOrNull(x.lower) && finOrNull(x.center) && finOrNull(x.upper))
+/** 通過回 { overview, charts }，不通過回原因字串 */
+function pickPresentation(x: any, priceDate: string): Json | string {
+  if (!isObj(x)) return 'NO_PRESENTATION'
+  const o = x.overview, c = x.charts
+  if (!keysAre(o, ['lead', 'conditions']) || !text1k(o.lead) || !Array.isArray(o.conditions) || o.conditions.length !== COND_IDS.length) return 'BAD_OVERVIEW'
+  for (const [i, r] of o.conditions.entries()) {
+    if (!keysAre(r, ['id', 'met', 'data', 'flip']) || r.id !== COND_IDS[i] || ![true, false, null].includes(r.met)) return 'BAD_CONDITION'
+    // met 為 null（待確認）時 data、flip 才可以是 null
+    for (const k of ['data', 'flip']) if (!text1k(r[k]) && !(r.met === null && r[k] === null)) return 'BAD_CONDITION'
+  }
+  if (!keysAre(c, ['valuation', 'monthlyRevenue', 'quarterlyEps', 'grossMargin'])) return 'BAD_CHARTS'
+  const v = c.valuation, m = c.monthlyRevenue, q = c.quarterlyEps, g = c.grossMargin
+  if (v !== null && !(keysAre(v, ['unit', 'reportPriceDate', 'reportPrice', 'kupei', 'historicalPe']) && v.unit === 'TWD' && v.reportPriceDate === priceDate && finOrNull(v.reportPrice) && rangeOk(v.kupei) && rangeOk(v.historicalPe))) return 'BAD_CHART_VALUATION'
+  if (m !== null && !(keysAre(m, ['unit', 'points']) && m.unit === 'TWD_100M' && pointsOk(m.points, 12, 'month', MONTH, ['value', 'yoyPct'], (r) => finOrNull(r.value) && finOrNull(r.yoyPct)))) return 'BAD_CHART_REVENUE'
+  if (q !== null && !(keysAre(q, ['unit', 'points']) && q.unit === 'TWD' && pointsOk(q.points, 10, 'quarter', QUARTER, ['value', 'estimated'], (r) => finOrNull(r.value) && typeof r.estimated === 'boolean'))) return 'BAD_CHART_EPS'
+  if (g !== null && !(keysAre(g, ['unit', 'thresholdPct', 'points']) && g.unit === 'PCT' && finOrNull(g.thresholdPct) && pointsOk(g.points, 8, 'quarter', QUARTER, ['value'], (r) => finOrNull(r.value)))) return 'BAD_CHART_MARGIN'
+  return { overview: o, charts: c }
+}
+/**
+ * GET 單篇的 presentation 外層（契約 2026-12-29）：/2 是 EMBEDDED、/1 附掛是 ATTACHED，五個外層鍵與五個綁定鍵都要齊、不可多。
+ * 四項綁定必須和同一份報告一致；summarySha256 對後端回傳的 summary 原字串（UTF-8）實算。
+ * sourcePackageSha256 前端沒有對照值，只驗格式（EMBEDDED 固定 null），不代表來源已驗證。
+ */
+function envelopeOk(x: any, source: 'EMBEDDED' | 'ATTACHED', m: Json, summarySha: string): boolean {
+  if (!keysAre(x, ['source', 'overview', 'charts', 'binding', 'attachedAt']) || x.source !== source) return false
+  const b = x.binding, own = source === 'EMBEDDED'
+  if (!keysAre(b, ['reportVersion', 'summarySha256', 'evidenceSha256', 'pdfSha256', 'sourcePackageSha256'])) return false
+  if (own ? b.sourcePackageSha256 !== null || x.attachedAt !== null : !(typeof b.sourcePackageSha256 === 'string' && SHA.test(b.sourcePackageSha256)) || !isoOrNull(x.attachedAt)) return false
+  return b.reportVersion === m.report_version && b.summarySha256 === summarySha && b.evidenceSha256 === m.evidence_sha256 && b.pdfSha256 === m.pdf_sha256
+}
+/** 內容相同（不看鍵的順序） */
+const same = (a: any, b: any): boolean => a === b || (typeof a === 'object' && typeof b === 'object' && a !== null && b !== null && Array.isArray(a) === Array.isArray(b)
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => k in b && same(a[k], b[k])))
+const sha256Hex = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+
 /** 回 null＝不是發布格式（當一般純文字）；{ error }＝是發布格式但驗證失敗；{ publication, sections } 通過 */
-function parsePublication(code: string, period: string, rev: string, text: string): Json | null {
+function parsePublication(code: string, period: string, rev: string, text: string, attached?: unknown, summarySha = ''): Json | null {
   const t = text.trim()
   if (t[0] !== '{') return null
   let j: any
   try { j = JSON.parse(t) } catch { return null }
-  if (!isObj(j) || j.format !== PUB_FORMAT) return null
+  if (!isObj(j)) return null
   const bad = (why: string) => ({ error: why })
+  // 同一系列但不認得的版本：不可以把整份 JSON 當文字秀
+  if (j.format !== PUB_FORMAT && j.format !== PUB_FORMAT2) return typeof j.format === 'string' && j.format.startsWith('kupei-report-publication/') ? bad('UNKNOWN_FORMAT') : null
+  // /2 根層只收契約列出的五個欄位；/1 維持原規則（舊報告相容）
+  if (j.format === PUB_FORMAT2 && !keysAre(j, ['format', 'publication', 'sections', 'overview', 'charts'])) return bad('UNKNOWN_FIELD')
   const m = j.publication
   if (!isObj(m)) return bad('NO_METADATA')
   for (const k of ['stock_id', 'company_name', 'report_period', 'report_version', 'generated_at', 'financial_period', 'score_period', 'pipeline_version'])
@@ -1063,7 +1154,22 @@ function parsePublication(code: string, period: string, rev: string, text: strin
     seen.add(s.id); byId[s.id] = str(s.text, 20000)
   }
   if (PUB_SECTIONS.some(([id]) => !seen.has(id))) return bad('SECTION_MISSING')
+  // /2：summary 內建的不合格＝整份報告不顯示；外層缺漏、綁定不符或內容與 summary 不同＝只停圖表。畫的一律是 summary 內那份
+  // /1：附掛的不合格＝只有圖表不顯示，原報告照常
+  let presentation: Json | null = null, presentation_error: string | null = null
+  if (j.format === PUB_FORMAT2) {
+    const x = pickPresentation(j, m.price_date)
+    if (typeof x === 'string') return bad(x)
+    if (attached === undefined || attached === null) presentation_error = 'PRESENTATION_MISSING'
+    else if (!envelopeOk(attached, 'EMBEDDED', m, summarySha) || !same((attached as Json).overview, j.overview) || !same((attached as Json).charts, j.charts)) presentation_error = 'PRESENTATION_MISMATCH'
+    else presentation = x
+  } else if (attached !== undefined && attached !== null) {
+    const x = envelopeOk(attached, 'ATTACHED', m, summarySha) ? pickPresentation(attached, m.price_date) : 'PRESENTATION_MISMATCH'
+    if (typeof x === 'string') presentation_error = x
+    else presentation = x
+  }
   return {
+    presentation, presentation_error,
     publication: {
       stock_id: m.stock_id, company_name: str(m.company_name, 60), report_period: str(m.report_period, 20), revision: m.revision,
       report_version: str(m.report_version, 60), generated_at: str(m.generated_at, 40), financial_period: str(m.financial_period, 40),
@@ -1084,13 +1190,83 @@ async function reportOne(code: string, period: string, rev: string): Promise<Rep
   if (!r) return { ok: false, status: 502, data: { error_code: 'REPORT_NOT_FOUND' } }
   // summary 原樣當純文字交給 UI（UI 跳脫後只把換行轉 <br>，不解析 markdown）；發布契約格式則先驗證，通過才給章節
   const text = str(d.summary, 100000)
-  const pub = parsePublication(code, period, rev, text)
+  const attached = d.presentation ?? null
+  const pub = parsePublication(code, period, rev, text, attached, attached && typeof d.summary === 'string' ? await sha256Hex(d.summary) : '')
   if (pub) {
-    if ('error' in pub) return ok({ ...r, summary: '', publication_error: pub.error, pointer: { published_at: r.published_at }, meta: null })
+    if ('error' in pub) return ok({ ...r, summary: '', publication_error: pub.error, pointer: { published_at: r.published_at, generated_at: r.generated_at }, meta: null })
     const tracking = r.tracking && r.tracking.state !== 'INVALID' && !trackingMatches(r.tracking, pub.publication) ? { state: 'INVALID' } : r.tracking
-    return ok({ ...r, tracking, summary: '', ...pub, lineage: d.lineage ?? null, pointer: { published_at: r.published_at }, meta: null })
+    return ok({ ...r, tracking, summary: '', ...pub, lineage: d.lineage ?? null, pointer: { published_at: r.published_at, generated_at: r.generated_at }, meta: null })
   }
-  return ok({ ...r, summary: text, pointer: { published_at: r.published_at }, meta: null })
+  return ok({ ...r, summary: text, pointer: { published_at: r.published_at, generated_at: r.generated_at }, meta: null })
+}
+/* ---- REPORT-05：跨公司清單、自動發布開關、退回上一版 ---- */
+/** 這四個端點的錯誤原樣回報：400／403／404 都是讀取失敗，不用狀態碼推斷後端是否已部署 */
+const errReply5 = (e: unknown): Reply => (e instanceof KupeiError ? { ok: false, status: e.status, data: { error_code: e.code, message_zh: e.message, details: e.details ?? null } } : errReply(e))
+const posInt = (x: unknown) => Number.isInteger(x) && (x as number) > 0
+function pickOverviewItem(x: any): Json | null {
+  if (!isObj(x) || typeof x.code !== 'string' || !/^\d{4}$/.test(x.code)) return null
+  let current: Json | null = null
+  if (x.current !== null) {
+    const c = x.current
+    if (!isObj(c) || typeof c.period !== 'string' || !SAFE_SEG.test(c.period) || !posInt(c.rev)) return null
+    const cs = c.conditions
+    const condOk = Array.isArray(cs) && cs.length === COND_IDS.length && cs.every((r: any, i: number) => isObj(r) && r.id === COND_IDS[i] && [true, false, null].includes(r.met))
+    if (cs !== null && !condOk) return null
+    current = {
+      period: c.period, rev: c.rev, report_version: str(c.reportVersion, 60),
+      report_date: typeof c.reportDate === 'string' && DAY.test(c.reportDate) ? c.reportDate : null,
+      published_at: isoOrNull(c.publishedAt), lead: typeof c.lead === 'string' && c.lead.trim() ? str(c.lead, 1000) : null,
+      conditions: condOk ? cs.map((r: any) => ({ id: r.id, met: r.met })) : null,
+      evidence_status: c.evidenceStatus === 'OK' || c.evidenceStatus === 'PARTIAL' ? c.evidenceStatus : 'UNKNOWN',
+      partial_reasons: (Array.isArray(c.partialReasons) ? c.partialReasons : []).filter((s: unknown) => typeof s === 'string').slice(0, 20).map((s: string) => s.slice(0, 300)),
+      tracking: pickTracking(c.tracking),
+    }
+    // 追蹤標記必須綁同一個報告版本，否則不能拿來判斷暫停。清單沒有各基準日期，只能比版本
+    if (current.tracking && current.tracking.state !== 'INVALID' && current.tracking.report_version !== current.report_version) current.tracking = { state: 'INVALID' }
+  }
+  const b = x.lastBlocked
+  const last_blocked = isObj(b) ? { code: str(b.code, 40), message: str(b.message, 60), at: isoOrNull(b.at), period: str(b.period, 32), report_version: str(b.reportVersion, 60) } : null
+  return { code: x.code, name: typeof x.name === 'string' && x.name.trim() ? str(x.name, 60) : null, current, last_blocked }
+}
+const seenCurrent = new Map<string, string>() // 代號 → 清單頁最近看到的現行版
+async function reportsOverview(): Promise<Reply> {
+  let d: any
+  try { d = await cached5(`overview|${userKey()}`, () => publishing.overview()) } catch (e) { return errReply5(e) }
+  if (!isObj(d) || !Array.isArray(d.reports)) return { ok: false, status: 502, data: { error_code: 'BAD_RESPONSE' } }
+  const seen = new Set<string>()
+  const items: Json[] = []
+  for (const r of d.reports) { const x = pickOverviewItem(r); if (x && !seen.has(x.code)) { seen.add(x.code); items.push(x) } }
+  // 現行版換了（別的裝置發布或退回）：個股頁的清單快取作廢，下次進去重讀
+  for (const x of items) {
+    const v = x.current ? `${x.current.period}/${x.current.rev}` : ''
+    if (seenCurrent.get(x.code) !== v) { seenCurrent.set(x.code, v); forget5(`reports|${x.code}`) }
+  }
+  // 不合格的不猜、不默默丟：回報筆數，畫面會寫明
+  return ok({ items, dropped: d.reports.length - items.length })
+}
+function pickAutoPublish(x: any): Reply {
+  if (!isObj(x) || typeof x.enabled !== 'boolean' || !Number.isInteger(x.version)) return { ok: false, status: 502, data: { error_code: 'BAD_RESPONSE' } }
+  return ok({ enabled: x.enabled, version: x.version, pilot_codes: (Array.isArray(x.pilotCodes) ? x.pilotCodes : []).filter((s: unknown) => typeof s === 'string' && /^\d{4}$/.test(s)), updated_at: isoOrNull(x.updatedAt) })
+}
+async function autoPublish(): Promise<Reply> {
+  try { return pickAutoPublish(await publishing.autoPublish()) } catch (e) { return errReply5(e) }
+}
+async function setAutoPublish(body: any): Promise<Reply> {
+  if (typeof body?.enabled !== 'boolean' || !Number.isInteger(body?.baseVersion)) return { ok: false, status: 400, data: { error_code: 'BAD_REQUEST' } }
+  try { await publishing.setAutoPublish(body.enabled, body.baseVersion) } catch (e) { return errReply5(e) }
+  return autoPublish() // 以重讀的狀態為準，不自己假設已生效
+}
+async function reportRollback(code: string, period: string, body: any): Promise<Reply> {
+  if (!SAFE_SEG.test(period) || !posInt(body?.rev) || !posInt(body?.expectedCurrent)) return { ok: false, status: 400, data: { error_code: 'BAD_REQUEST' } }
+  let d: any
+  // 被拒（含 CURRENT_CHANGED）只回報，不換成新的現行版自動重送
+  try { d = await publishing.rollback(code, period, body.rev, body.expectedCurrent) } catch (e) { return errReply5(e) } finally {
+    // 不論成敗都重讀：逾時也可能已經生效
+    forget5('overview|'); forget5(`reports|${code}`); forget5(`report|${code}|`)
+  }
+  // 回應沒有指明現行版就是目標版次：不當成成功，由畫面重讀
+  if (!isObj(d) || d.current !== body.rev) return { ok: false, status: 0, data: null }
+  return ok({ status: 'ok', unchanged: d.unchanged === true })
 }
 async function requestReport(code: string, body: any): Promise<Reply> {
   const period = typeof body?.period === 'string' && SAFE_SEG.test(body.period) ? body.period : null
@@ -1315,8 +1491,11 @@ async function req(method: string, path: string, body?: unknown, headers?: Recor
       return questionsReq(m, seg, qs, body, headers && typeof headers === 'object' ? headers : {})
     }
     // 報告：/reports/<代號>、/reports/<代號>/<期別>/<版次>、POST /reports/<代號>/requests；參考檔走 window.KupeiInputs（上傳要帶 File、下載回 Blob，不經這個 req）
+    if (m === 'GET' && p === '/reports/overview') { if (qs === 'fresh=1') forget5('overview|'); return await reportsOverview() }
+    if (p === '/reports/auto-publish' && (m === 'GET' || m === 'PUT')) return m === 'GET' ? await autoPublish() : await setAutoPublish(body)
     if (seg[1] === 'reports' && /^\d{4}$/.test(seg[2] || '')) {
       const code = seg[2]
+      if (m === 'POST' && seg.length === 5 && seg[4] === 'rollback') return await reportRollback(code, seg[3], body)
       if (m === 'GET' && seg.length === 3) return await reportList(code)
       if (m === 'GET' && seg.length === 5) return await reportOne(code, seg[3], seg[4])
       if (m === 'POST' && seg.length === 4 && seg[3] === 'requests') return await requestReport(code, body)

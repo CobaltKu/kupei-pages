@@ -12,6 +12,7 @@
 | `public/legacy/app.js`、`styles.css` | 完整 UI。由 `ui_web` 複製（來源提交 `0dcd1f3`），以 `PAGES` 旗標加了 Pages 版差異（行情只有每日收盤、新聞與報告顯示「尚未提供」、說明文字）；**之後 UI 只改這一份** |
 | `src/bridge.ts` | 登入閘門（沒登入只有登入畫面）；資料橋接：把後端的 `/data/…`、`/api/market/…` 轉成 UI 要的形狀（`window.KupeiAPI`）；帳號視窗；本機資料與雲端文件的同步 |
 | `src/kupei-client.ts`、`src/kupei-types.ts` | 後端交付的 starter 客戶端，**不要手改**，更新時整檔覆蓋 |
+| `src/report-publishing.ts` | 前端自己的 client 擴充（REPORT-05：跨公司清單、自動發布開關、退回），借 starter 送出、不接觸登入憑證；starter 覆蓋更新不受影響，納入同樣方法後刪除本檔 |
 | `tests/` | 瀏覽器測試（見下）；`tests/fixtures/kupei-data.json` 是合成的固定測試資料（`node tests/fixtures/make-fixture.mjs` 產生） |
 | `tools/check-dist-secrets.mjs` | 建置後檢查：`dist/` 裡不能有任何權杖（`npm run build` 最後自動跑） |
 | `docs/` | 後端技術回覆與需求；新需求只寫 `docs/後端建議.md` |
@@ -48,6 +49,8 @@ UI 不重算任何分數、名次或 Gate；後端沒有交付的資料顯示「
 - `tests/e2e_pages_inputs.mjs`：報告參考檔 UI（後端 `/inputs` 用假的回應），20 項：列出（只讀自己的、不含上傳者）、上傳（Content-Type 依副檔名、帶 SHA-256、原始位元組）、下載、刪除確認、locked 不可刪、前端先擋（副檔名、超過 20 MiB）、UNSUPPORTED_TYPE／TOO_LARGE／QUOTA_EXCEEDED／CHECKSUM_MISMATCH／429／500／404／INPUT_LOCKED 訊息、401 回登入畫面、換帳號不殘留、惡意檔名跳脫、手機寬度。
 - `tests/e2e_pages_report_rule.mjs`：規則式報告的畫面語意（後端 `/api/reports/*` 用假的回應），10 項：報告全文頁標明「不是 AI 撰寫」（人工報告不加）、markdown 表格以純文字顯示、請求狀態 QUEUED／RUNNING／DONE／FAILED 與管線代碼轉成可讀說明、設定鎖成快照、排程約在後端檢查後排入而非準點、參考檔 V1 只列索引、狀態頁、手機寬度。
 - `tests/e2e_pages_stock_layout.mjs`：個股頁兩個分頁（C-36，2026-12-23，後端用假的回應），9 項（桌機＋手機）：總覽區塊順序、條件燈號、核心觀點展開、論點與風險、V2 小結、大項格跳到評分明細、版次切換、問題草稿、新聞捲到才查與基本新聞、報告異常說明。
+- `tests/e2e_pages_report05.mjs`：報告圖表與研究報告頁（REPORT-05，後端用假的回應），88 項：`/2` 與 `/1` 附掛圖表、條件展開、四張圖與缺值、不合格資料整份不顯示、研究報告頁（`#/reports`）排序與篩選、自動發布暫停／恢復、退回上一版、清單讀取失敗的說明；逐期現行版標記（缺漏、重複、矛盾）、發布時間與產生時間分開、圖表外層與四項綁定、退回衝突不自動重送；退回後個股頁跟著現行版、返回頁面重讀、附掛綁定、`/2` 未知欄位、追蹤標記版本不符。
+- `tests/report-publishing.test.mjs`：REPORT-05 四個端點的轉接層（`node --test tests/report-publishing.test.mjs`，不連網），24 項：後端網址有、無、重複尾端斜線時的網址、方法、body，登入失效，GET 429 重試與寫入不重送。
 - `tests/e2e_pages_tree_style.mjs`：個股頁評分樹與個股問題卡（評分用 fixture），8 項（桌機＋手機）：收合時沒有 `lv2`／`lv3` 列且大項底色不變、展開後中項／小項各有 class 與不同底色、再收合子列消失、沒有問題時不顯示問題區塊、新增表單說明精簡且不重複登入狀態。
 - `tests/e2e_pages_diagnostic.mjs`：個股頁小項的 K060 投資結構成因與 K088 DPO 診斷（節點選用欄位 `diagnostic_context`，C-17③，2026-12-04），12 項：把合約樣本的 K060／K088 節點插進 fixture 明細（只改測試回應）後驗舊批次缺欄位不顯示診斷段落、7 家分數格／名次與舊批次相同、規則3／規則8 區分、略過與未評估條件、雙主軸逐軸列出、DPO 觸發（警示色）／未觸發／未評估且缺值顯示「—」、口徑 AVG5／cost 顯示核定中文（應付帳款近五季末平均／近四季營業成本）、其他口徑「待查：代碼」且原代碼放滑鼠提示、金融不適用維持原狀態、惡意文字不執行、形狀不對的欄位丟掉、手機 390 寬不橫向捲動。合約樣本是真實公司資料、不放本 repo：`KP_DIAG_DIR` 指到 KuPei_3.x 的 `market_validation/spec32_rebuild_20261204_011328/diagnostic_ui_contract`（預設找同層資料夾），找不到時真實樣本項目標「略過」。`SHOTS=<資料夾>` 另存 `kp-diag-*.png`。
 - `tests/e2e_pages_news_precise.mjs`：產業與個股新聞精準查詢（NEWS-03／04／05，後端 `/api/news` 用假的回應），21 項（桌機＋手機）：產業組送 `kind=industry`、不足 2 個詞不送請求；個股送 `kind=stock`，名稱／代號分開傳、主題詞去掉名稱代號、最多 10 個、沒有主題詞改查基本新聞（一般查詢後只留標題含公司名稱或（代號）者）；顯示命中詞（兩條收入分支）、實際媒體與抓取來源；400 `NOT_ENOUGH_KEYWORDS` 不退回舊版 OR；空狀態與 `partial` 說明；科技新報可停用、Google／Bing 只列出；個股新聞的快取依代號分開。

@@ -147,9 +147,16 @@
 </div>
 </section>
 
+<!-- ============ 研究報告（REPORT-05） ============ -->
+<section class="page" id="pg-reports" aria-label="研究報告">
+<header class="ph"><h1>研究報告</h1><span class="sub" id="ro-count" role="status"></span><span class="sub" id="ro-upd" role="status"></span><button class="btn sm" id="ro-re" data-roretry="1">重新整理</button><div class="grow"></div><span class="roauto" id="ro-auto"></span><button class="btn" data-go="#/report-settings">手動發布與設定</button></header>
+<div class="robar"><label class="sr" for="ro-q">搜尋公司</label><input class="inp" id="ro-q" type="text" placeholder="代號或公司名稱"><label class="sr" for="ro-f">篩選</label><select class="inp" id="ro-f"><option value="all">全部</option><option value="no">有條件不成立</option><option value="wait">新版未上架</option><option value="paused">暫停更新</option></select><span class="sub rodots"><i class="y"></i>成立 <i class="n"></i>不成立 <i class="m"></i>待確認</span><span class="sub">燈號順序：事件回應、安全邊際、短期動能、市場預期、空方論點</span></div>
+<div class="rowrap"><div class="card rolist" id="ro-list"></div></div>
+</section>
+
 <!-- ============ 公司報告設定 ============ -->
 <section class="page" id="pg-report-settings" aria-label="公司報告設定">
-<header class="ph"><h1>公司報告設定</h1><div class="grow"></div><span class="sub">只列出自選群組中的公司；報告以手動產生</span></header>
+<header class="ph"><h1>公司報告設定</h1><button class="btn" data-go="#/reports">研究報告清單</button><div class="grow"></div><span class="sub">只列出自選群組中的公司；報告以手動產生</span></header>
 <div class="two">
 <div class="card l"><h2>自選公司</h2><div class="clist" id="rs-list"></div></div>
 <div class="card r" id="rs-panel"></div>

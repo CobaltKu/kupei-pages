@@ -1394,12 +1394,14 @@ function route(){
   var prev=curPage;
   if(p[0]==='stock'){
     var back2=SP.id===p[1]&&(prev==='report'||prev==='news');
+    if(!back2&&RC[p[1]]&&!RC[p[1]].loading&&Date.now()-RC[p[1]].at>300000){delete RC[p[1]];Object.keys(PC).forEach(function(k){if(k.indexOf(p[1]+'|')===0&&!PC[k].loading)delete PC[k];});} /* 現行版、後補圖表可能已換：超過 5 分鐘重讀 */
     if(!back2){SP.open={};SP.rd={};SP.pos={};SP.ex={};if(prev!=='stock')SP.tab='ov';}
     var y2=SP.pos[SP.tab]||0;SP.id=p[1];SP.from=decodeURIComponent(p[2]||'home');show('stock','');curPage='stock';sLoad();$('pg-stock').scrollTop=y2;return;}
   if(p[0]==='report'){show('report','');rRender(p[1]);curPage='report';return;}
   if(p[0]==='watch'){show('watch');wRender();curPage='watch';return;}
   if(p[0]==='news'){show('news','');if(prev!=='news'&&!NSRC.loading)NSRC.r=null; /* 每次進來重讀：出現過的媒體會隨瀏覽增加 */nRender(p[1]||('g'+(NS.groups[0]?NS.groups[0].id:1)));curPage='news';return;}
   if(p[0]==='news-settings'){location.replace('#/news');return;} /* 舊連結：設定頁已併入新聞頁 */
+  if(p[0]==='reports'){show('reports','report-settings');curPage='reports';if(REP_ON)roRender();else $('ro-list').innerHTML='<div class="ror"><span class="placeholder">研究報告清單尚未提供。</span></div>';return;}
   if(p[0]==='report-settings'){show('report-settings');rsRender();curPage=p[0];return;}
   if(p[0]==='help'||p[0]==='valuation-params'){show('help','help');hpTab(false);hpRender();curPage='help';return;}
   if(p[0]==='status'){show('help','help');hpTab(true);stRender();curPage=p[0];return;}
@@ -1457,7 +1459,7 @@ function commitName(){var g=curGroup(),inp=$('w-rename');if(inp.hidden)return;va
 $('w-rename').addEventListener('keydown',function(e){if(e.key==='Enter')commitName();if(e.key==='Escape'){$('w-rename').hidden=true;$('w-title').hidden=false;}});
 $('w-rename').addEventListener('blur',commitName);
 $('r-back').addEventListener('click',function(){var id=(location.hash.split('/')[2])||SP.id;location.hash='#/stock/'+id+'/'+encodeURIComponent(SP.id===id&&SP.from?SP.from:'home');});
-$('s-back').addEventListener('click',function(){location.hash=SP.from&&SP.from.indexOf('watch')===0?'#/watch':'#/home';});
+$('s-back').addEventListener('click',function(){location.hash=SP.from&&SP.from.indexOf('watch')===0?'#/watch':SP.from==='reports'?'#/reports':'#/home';});
 $('n-back').addEventListener('click',function(){if(NP.kw.charAt(0)==='s'){var sid=NP.kw.slice(1);location.hash='#/stock/'+sid+'/'+encodeURIComponent(SP.id===sid&&SP.from?SP.from:'home');}else history.back();});
 $('s-prev').addEventListener('click',function(){var l=srcList(),i=l.indexOf(SP.id);if(i>0)location.hash='#/stock/'+l[i-1]+'/'+encodeURIComponent(SP.from);});
 $('s-next').addEventListener('click',function(){var l=srcList(),i=l.indexOf(SP.id);if(i>=0&&i<l.length-1)location.hash='#/stock/'+l[i+1]+'/'+encodeURIComponent(SP.from);});
@@ -1533,9 +1535,16 @@ function ymdOff(i){var n=new Date();return ymd(new Date(n.getFullYear(),n.getMon
 function tpTime(iso){if(!iso)return '—';var d=new Date(iso);if(isNaN(d))return '—';return d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});}
 function safeUrl(u){return /^https:\/\//i.test(String(u||''))?String(u):'#';} /* 只放行 https（2026-10-27） */
 function cached(store,key,path,then){
-  var c=store[key];if(c&&(c.r||c.loading))return c;
-  c=store[key]={loading:true,r:null};
-  KupeiAPI.req('GET',path).then(function(r){c.loading=false;c.r=r;if(then)then();},function(){c.loading=false;c.r={ok:false,status:0,data:null};if(then)then();});
+  var c=store[key];if(c&&c.r)return c;
+  if(c&&c.loading){ /* 別頁已在讀同一份：完成後也要通知這一頁，否則會停在載入中 */
+    if(then)c.cb.push(then);
+    /* 個股頁的報告要停留一下才送出，沒送出就離開會一直等到回來：其他頁面接手時由這裡立刻送（bridge 共用同一筆，不會重複打後端） */
+    if(PAGES&&!c.again&&path.indexOf('/reports/')===0&&location.hash.indexOf('#/stock/')!==0){c.again=true;c.send();}
+    return c;
+  }
+  c=store[key]={loading:true,r:null,at:Date.now(),cb:then?[then]:[]};
+  function done(r){if(!c.loading)return;var cb=c.cb;c.loading=false;c.r=r;c.cb=[];cb.forEach(function(f){f();});}
+  c.send=function(){KupeiAPI.req('GET',path).then(done,function(){done({ok:false,status:0,data:null});});};c.send();
   return c;
 }
 /* ---------- 新聞 ---------- */
@@ -1643,6 +1652,7 @@ function inLoad(id,force,then){if(force)delete IC[id];return cached(IC,id,'/repo
 function pubLoad(id,p,rev,then){return cached(PC,id+'|'+p+'|'+rev,'/reports/'+encodeURIComponent(id)+'/'+encodeURIComponent(p)+'/'+encodeURIComponent(rev),then);}
 function reqLine(q){if(!q)return '';return '目前工作：'+esc(REQ_ZH[q.status]||q.status)+'｜期別 '+esc(q.period)+'｜送出 '+esc(tpTime(q.created_at))+(q.status==='SUBMITTED'?'｜AI 初稿尚未接入，由人工交接處理':'')+(q.message?'｜'+esc(reqMsg(q.message)):'');}
 var REP_ST={DRAFT:'（草稿）',FAILED:'（失敗）'};
+function repWhen(p){return p.published_at?'發布 '+esc(tpTime(p.published_at)):p.generated_at?'產生 '+esc(tpTime(p.generated_at))+(p.status==='DRAFT'?'':'（沒有正式發布時間）'):'時間未提供';}
 function repLabel(p){return esc(p.period)+' '+esc(p.revision)+(REP_ST[p.status]||'')+trackTag(p.tracking);}
 /* REPORT-04 追蹤狀態（bridge 已驗證）：null＝後端沒有紀錄，不顯示任何追蹤狀態；INVALID＝格式或綁定不符，只說無法確認 */
 function trackTag(t){return t&&t.state==='PAUSED'?'（暫停更新）':t&&t.state==='INVALID'?'（追蹤狀態無法確認）':'';}
@@ -1657,7 +1667,7 @@ function trackHtml(t,compact){
     '<table class="tree" style="font-size:12px;margin:6px 0 0"><tbody>'+[['報告版本',t.report_version],['財報期間',d.financial_period],['評分期間',d.score_period],['價格日',d.price_date],['估價日',d.valuation_date],['證據包日期（證據包產生日，不是行情基準日或發布日）',d.evidence_date]].map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</tbody></table></div>';
 }
 function fmtSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
-/* C-36 個股總覽：只從 kupei-report-publication/1 已驗證的章節純文字取原段落，不改寫、不重算；認不出來就請看全文 */
+/* C-36 個股總覽：只從 kupei-report-publication/1、/2 已驗證的章節純文字取原段落，不改寫、不重算；認不出來就請看全文 */
 function repParse(d){
   var t={},o={core:[],cond:[],th:[]},m,re;d.sections.forEach(function(s){t[s.id]=String(s.text||'').replace(/\r\n?/g,'\n');});
   o.v3=/核心觀點/.test(t.short_term_check);
@@ -1678,11 +1688,259 @@ function repTxt(key,t,sep){
   var x=repLead(t,sep||'。'),op=!!SP.ex[key],flip=/改判|翻轉|推翻|改為不成立|轉為負|下修/.test(x[1]);
   return esc(op||!x[1]?t:x[0]).replace(/((?:\[[A-Z]\d+\])+)/g,'<span class="ref">$1</span>')+(x[1]?'<button class="smore" data-sex="'+esc(key)+'" aria-expanded="'+op+'">'+(op?'收回':flip?'展開查看翻轉門檻':'展開全文')+'</button>':'');
 }
+/* C-36 四張圖（H3，2026-12-24 核定畫面）：每張回 {svg,key,note,table}，沒有資料回 {empty} */
+var KC=(function(){
+  var C={bar:'#5B8DD6',dim:'#38557F',band:'#2F4A70',mid:'#8FB4E8',est:'#E8833A',th:'#F0A23A',ref:'#9AA3AB',axis:'#30363C'};
+  function num(v){return typeof v==='number'&&isFinite(v);}
+  function f(v,n){return num(v)?(v<0?'−':'')+Math.abs(v).toFixed(n==null?1:n):'—';}
+  function sg(v,n){return num(v)?(v<0?'−':'+')+Math.abs(v).toFixed(n==null?1:n):'—';}
+  function px(v){return num(v)?f(v,Math.abs(v)>=100?0:1):'—';}
+  function T(x,y,t,a,c,st){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'middle')+'" class="'+(c||'')+'"'+(st?' style="'+st+'"':'')+'>'+esc(t)+'</text>';}
+  function L(x,y,X,Y,c,e){return '<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+c+'" '+(e||'')+'/>';}
+  function R(x,y,w,h,e){return '<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+Math.max(0,h)+'" '+e+'/>';}
+  function hit(x,w,h,t){return '<rect class="hit" x="'+x+'" y="0" width="'+w+'" height="'+h+'" data-tip="'+esc(t)+'"/>';}
+  function svg(w,h,s,l){return '<svg class="kc" viewBox="0 0 '+w+' '+h+'" height="'+h+'" role="img" aria-label="'+esc(l)+'">'+s+'</svg>';}
+  function key(c,t,o){return '<span><i style="'+(o==='box'?'border:1px dashed '+c:o==='line'?'height:0;border-top:2px dashed '+c+';border-radius:0;vertical-align:3px':'background:'+c)+'"></i>'+esc(t)+'</span>';}
+  function yr(a,i){return i===0||/Q1$/.test(a[i].quarter);}
+  function some(a,k){return a&&a.length&&a.some(function(r){return num(r[k]);});}
+
+  function valuation(w,c,now){
+    if(!c)return {empty:1};
+    var rows=[['KuPei 估價',c.kupei],['歷史本益比法',c.historicalPe]],all=[];
+    rows.forEach(function(r){if(r[1])['lower','center','upper'].forEach(function(k){if(num(r[1][k]))all.push(r[1][k]);});});
+    if(!all.length)return {empty:1};
+    [c.reportPrice,now].forEach(function(v){if(num(v))all.push(v);});
+    var lo=Math.min.apply(0,all),hi=Math.max.apply(0,all),p=(hi-lo||Math.abs(hi)||1)*.05,x0=88,x1=w-16,s='',
+      X=function(t){return x0+(t-lo+p)/(hi-lo+2*p)*(x1-x0);},cl=function(x,n){return Math.max(x0,Math.min(w-n-2,x-n/2));};
+    if(num(c.reportPrice))s+=L(X(c.reportPrice),32,X(c.reportPrice),176,C.ref,'stroke-dasharray="3 3"');
+    if(num(now))s+=L(X(now),32,X(now),176,C.est,'stroke-width="2"');
+    rows.forEach(function(r,i){
+      var y=80+i*74,v=r[1],a=v&&num(v.lower),b=v&&num(v.center),d=v&&num(v.upper);
+      s+=T(0,y+4,r[0],'start','s');
+      if(!v||!(a||b||d)){s+=T(x0+6,y+4,'報告未提供','start');return;}
+      if(a&&d)s+=R(X(v.lower),y-7,X(v.upper)-X(v.lower),14,'rx="3" fill="'+C.band+'"');
+      if(b)s+=L(X(v.center),y-10,X(v.center),y+10,C.mid,'stroke-width="3"')+T(cl(X(v.center),62)+31,y-14,'中心 '+px(v.center),'middle','s');
+      if(a&&d){var xa=X(v.lower),xd=X(v.upper);if(xd-xa<44){xa-=(44-(xd-xa))/2;xd=xa+44;}
+        s+=T(Math.max(x0+10,xa),y+22,px(v.lower))+T(Math.min(w-14,xd),y+22,px(v.upper));}
+      else{var m=!a&&!d?'上下限未提供':!a?'下限未提供':'上限未提供';s+=T(b?cl(X(v.center),76):x0+6,y+24,m,'start');}
+      s+='<rect class="hit" x="0" y="'+(y-28)+'" width="'+w+'" height="60" data-tip="'+esc(r[0]+'｜下限 '+f(v.lower,2)+'｜中心 '+f(v.center,2)+'｜上限 '+f(v.upper,2)+' 元')+'"/>';
+    });
+    if(num(now))s+=T(cl(X(now),72),10,'目前 '+f(now),'start','s');
+    if(num(c.reportPrice))s+=T(cl(X(c.reportPrice),132),27,'報告股價 '+c.reportPriceDate.slice(5).replace('-','/')+' '+f(c.reportPrice),'start');
+    var k=c.kupei,note=!num(now)?'目前股價無法取得，只標報告股價。':k&&num(k.lower)&&num(k.upper)?'目前股價'+(now<k.lower?'低於 KuPei 估價下限':now>k.upper?'高於 KuPei 估價上限':'在 KuPei 估價區間內')+'。':k&&num(k.center)?'KuPei 估價缺上下限，目前股價'+(now<k.center?'低於':now>k.center?'高於':'等於')+'中心價。':'KuPei 估價未提供。';
+    return {svg:svg(w,184,s,'估價區間與股價'),note:note,key:key(C.band,'區間')+key(C.mid,'中心')+(num(now)?key(C.est,'目前股價'):'')+key(C.ref,'報告股價','line'),
+      table:[['項目','下限','中心','上限']].concat(rows.map(function(r){var v=r[1]||{};return [r[0],f(v.lower,2),f(v.center,2),f(v.upper,2)];}),[['報告股價 '+c.reportPriceDate,'',f(c.reportPrice,2),''],['目前股價','',f(now,2),'']])};
+  }
+  function monthlyRevenue(w,c){
+    if(!c||!some(c.points,'value'))return {empty:1};
+    var a=c.points,b=(w-8)/a.length,v=a.map(function(r){return num(r.value)?r.value:0;}),mx=Math.max.apply(0,v.concat(0))||1,Y=function(t){return 132-Math.max(0,t)/mx*105;},s=L(4,132,w-4,132,C.axis),bw=Math.min(24,b*.68);
+    a.forEach(function(r,i){var x=4+i*b,cx=x+b/2,m=+r.month.slice(5);
+      if(num(r.value))s+=R(cx-bw/2,Y(r.value),bw,132-Y(r.value),'rx="2" fill="'+(i>=a.length-3?C.bar:C.dim)+'"');else s+=T(cx,126,'缺');
+      s+=T(cx,146,m)+T(cx,163,num(r.yoyPct)?sg(r.yoyPct,0):'—','middle','','font-size:'+(b<27?9:10.5)+'px;'+(num(r.yoyPct)&&r.yoyPct?'fill:var(--'+(r.yoyPct<0?'down':'up')+')':''));
+      s+=hit(x,b,170,r.month+'｜營收 '+(num(r.value)?f(r.value,2)+' 億元':'缺資料')+'｜年增 '+(num(r.yoyPct)?sg(r.yoyPct)+'%':'缺資料'));});
+    var z=a[a.length-1];if(num(z.value))s+=T(Math.min(w-20,4+(a.length-.5)*b),Y(z.value)-5,f(z.value,2),'middle','s');
+    return {svg:svg(w,170,s,'月營收與年增率'),key:key(C.bar,'近 3 個月')+key(C.dim,'其他月份'),
+      note:'最新 '+z.month+'：'+(num(z.value)?f(z.value,2)+' 億元':'缺資料')+(num(z.yoyPct)?'，年增 '+f(z.yoyPct)+'%':'，年增率缺')+'。',
+      table:[['月份','營收（億元）','年增 %']].concat(a.map(function(r){return [r.month,f(r.value,2),sg(r.yoyPct)];}))};
+  }
+  function quarterlyEps(w,c){
+    if(!c||!some(c.points,'value'))return {empty:1};
+    var a=c.points,b=(w-8)/a.length,v=a.filter(function(r){return num(r.value);}).map(function(r){return r.value;}),mx=Math.max.apply(0,v.concat(0)),mn=Math.min.apply(0,v.concat(0)),Y=function(t){return 18+(mx-t)/(mx-mn||1)*(mn<0?96:114);},s=L(4,Y(0),w-4,Y(0),C.axis),bw=Math.min(24,b*.68);
+    a.forEach(function(r,i){var x=4+i*b,cx=x+b/2;
+      if(num(r.value)){var y=Math.min(Y(0),Y(r.value)),h=Math.max(1,Math.abs(Y(r.value)-Y(0)));
+        s+=R(cx-bw/2,y,bw,h,'rx="2" '+(r.estimated?'fill="none" stroke="'+C.est+'" stroke-dasharray="3 2"':'fill="'+C.bar+'"'))+T(cx,r.value<0?y+h+12:y-4,f(r.value,b<34?1:2),'middle','s');}
+      else s+=T(cx,Y(0)-5,'缺');
+      s+=T(cx,148,'Q'+r.quarter.slice(5));if(yr(a,i))s+=T(cx,164,r.quarter.slice(0,4));
+      s+=hit(x,b,170,r.quarter+(r.estimated?'（報告估計）':'（實際）')+'｜EPS '+(num(r.value)?f(r.value,2)+' 元':'缺資料'));});
+    var act=a.filter(function(r){return !r.estimated;}),z=act[act.length-1],es=act.length<a.length;
+    return {svg:svg(w,170,s,'單季 EPS，實際與估計'),key:key(C.bar,'實際')+(es?key(C.est,'報告估計','box'):''),
+      note:(z?'最近一季 '+z.quarter+'：'+(num(z.value)?f(z.value,2)+' 元':'缺資料')+'。':'')+(es?'虛線框為報告估計，不是公司財測。':''),
+      table:[['季別','EPS（元）','性質']].concat(a.map(function(r){return [r.quarter,f(r.value,2),r.estimated?'報告估計':'實際'];}))};
+  }
+  function grossMargin(w,c){
+    if(!c||!some(c.points,'value'))return {empty:1};
+    var a=c.points,v=a.filter(function(r){return num(r.value);}).map(function(r){return r.value;}),th=c.thresholdPct,al=num(th)?v.concat(th):v,lo=Math.min.apply(0,al)-2,hi=Math.max.apply(0,al)+2,x0=20,x1=w-24,
+      X=function(i){return a.length<2?(x0+x1)/2:x0+i/(a.length-1)*(x1-x0);},Y=function(t){return 20+(hi-t)/(hi-lo)*106;},z=a[a.length-1],mxv=Math.max.apply(0,v),mnv=Math.min.apply(0,v),s='',seg=[];
+    if(num(th))s+=L(4,Y(th),w-4,Y(th),C.th,'stroke-width="1.5" stroke-dasharray="6 4"');
+    function flush(){if(seg.length>1)s+='<polyline fill="none" stroke="'+C.bar+'" stroke-width="2" stroke-linejoin="round" points="'+seg.join(' ')+'"/>';seg=[];}
+    a.forEach(function(r,i){if(num(r.value))seg.push(X(i)+','+Y(r.value));else flush();});flush();
+    a.forEach(function(r,i){var g=r.value,bw=a.length<2?w:(x1-x0)/(a.length-1);
+      if(num(g)){s+='<circle cx="'+X(i)+'" cy="'+Y(g)+'" r="4" fill="'+C.bar+'" stroke="#16191C" stroke-width="2"/>';
+        if(r===z||g===mxv||g===mnv)s+=T(X(i),Y(g)+(g===mnv&&g!==mxv?18:-9),f(g)+'%','middle','s');}
+      else s+=T(X(i),122,'缺');
+      s+=T(X(i),146,'Q'+r.quarter.slice(5));if(yr(a,i))s+=T(X(i),163,r.quarter.slice(0,4));
+      s+=hit(X(i)-bw/2,bw,170,r.quarter+'｜毛利率 '+(num(g)?f(g,2)+'%':'缺資料')+(r===z&&num(th)?'｜門檻 '+f(th,2)+'%':''));});
+    return {svg:svg(w,170,s,'單季毛利率與條件門檻'),key:key(C.bar,'毛利率')+(num(th)?key(C.th,z.quarter+' 門檻 '+f(th)+'%','line'):''),
+      note:num(z.value)&&num(th)?z.quarter+' 毛利率 '+f(z.value)+'%，'+(z.value>=th?'達到':'低於')+'門檻 '+f(th)+'%。門檻每季重算，只適用 '+z.quarter+'。':num(th)?'最新一季毛利率缺資料，無法對照門檻。':'報告未提供門檻。',
+      table:[['季別','毛利率 %','門檻 %']].concat(a.map(function(r){return [r.quarter,f(r.value,2),r===z?f(th,2):''];}))};
+  }
+  return {valuation:valuation,monthlyRevenue:monthlyRevenue,quarterlyEps:quarterlyEps,grossMargin:grossMargin};
+})();
+/* ---------- REPORT-05：條件檢核與四張圖（個股總覽）。只畫 bridge 驗證過的 presentation，目前股價取站上行情；不補值、不推估 ---------- */
+var COND_ZH={kupei_events:'KuPei 事件回應',margin_of_safety:'價格安全邊際',short_term_momentum:'短期動能',market_expectation:'市場預期',bear_thesis:'空方論點'};
+var CH_LIST=[['valuation','估價區間','元','估價'],['monthlyRevenue','月營收','億元，下排為年增 %','月營收'],['quarterlyEps','單季 EPS','元','EPS'],['grossMargin','毛利率','%','毛利率']],CH={d:null,seg:'valuation'};
+function metCls(m){return m===true?'y':m===false?'n':'m';}
+function metZh(m){return m===true?'成立':m===false?'不成立':'待確認';}
+function condHtml(cs){
+  var i=SP.ex.cond,c=cs[i];
+  return '<div class="card slts" id="s-cond"><h2>短期投資條件</h2>'+cs.map(function(x,n){return '<button class="slt '+metCls(x.met)+(n===i?' on':'')+'" data-chpick="'+n+'" aria-expanded="'+(n===i)+'"><i></i><span>'+esc(COND_ZH[x.id])+(x.met===null?'：待確認':'<span class="sr">：'+metZh(x.met)+'</span>')+'</span></button>';}).join('')+
+    '<span class="sub slg"><i></i>成立 <i class="n"></i>不成立'+(cs.some(function(x){return x.met===null;})?' <i class="m"></i>待確認（不算不成立）':'')+'｜空方論點亮燈＝空方未達翻轉門檻</span>'+
+    (c?'<div class="cdet"><b>'+esc(COND_ZH[c.id])+'：'+metZh(c.met)+'</b><div>'+esc(c.data||'報告未提供判定數據')+'</div>'+(c.flip?'<div class="sub">推翻條件：'+esc(c.flip)+'</div>':'')+'</div>':'')+'</div>';
+}
+function chHtml(d){
+  if(!d.presentation)return '<div class="card" id="s-charts"><h2>圖表</h2><div class="placeholder">'+(d.presentation_error?'圖表資料未通過驗證，已停止顯示：'+esc(pubErrText(d.presentation_error))+'。報告內容不受影響，':'這一版報告沒有圖表資料，')+'請看全文或 PDF。</div></div>';
+  return '<div id="s-charts"><div class="chseg" role="group" aria-label="選擇圖表">'+CH_LIST.map(function(c){return '<button data-chseg="'+c[0]+'" class="'+(CH.seg===c[0]?'on':'')+'" aria-pressed="'+(CH.seg===c[0])+'">'+c[3]+'</button>';}).join('')+'</div><div class="chgrid">'+CH_LIST.map(function(c){return '<div class="card chcard'+(CH.seg===c[0]?' on':'')+'" data-ch="'+c[0]+'"></div>';}).join('')+'</div>'+'</div>';
+}
+function chNow(){var o=sim(SP.id);return QT.on&&typeof o.price==='number'&&isFinite(o.price)?o.price:null;}
+function chDraw(){
+  if(!CH.d)return;hideChTip();
+  document.querySelectorAll('#s-charts [data-ch]').forEach(function(x){
+    if(!x.clientWidth)return;var k=x.dataset.ch,c=CH_LIST.filter(function(q){return q[0]===k;})[0],tb=!!SP.ex['tb-'+k],r=KC[k](x.clientWidth-28,CH.d.charts[k],k==='valuation'?chNow():null);
+    x.innerHTML='<div class="schd"><h2>'+c[1]+'</h2><span class="sub">'+c[2]+'</span><span class="grow"></span>'+(r.empty?'':'<button class="btn sm" data-chtb="'+k+'" aria-pressed="'+tb+'">'+(tb?'看圖':'看數字')+'</button>')+'</div>'+
+      (r.empty?'<div class="placeholder chempty">報告未提供這項資料</div>':(tb?'<table class="cht"><thead><tr>'+r.table[0].map(function(t){return '<th scope="col">'+esc(t)+'</th>';}).join('')+'</tr></thead><tbody>'+r.table.slice(1).map(function(q){return '<tr>'+q.map(function(t){return '<td>'+esc(t)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>':r.svg+'<div class="chkey">'+r.key+'</div>')+'<p class="chnote">'+esc(r.note)+'</p>');
+  });
+}
+function hideChTip(){var p=$('ch-tip');if(p)p.hidden=true;}
+function chTip(e){
+  var t=curPage==='stock'&&e.target.closest&&e.target.closest('#s-charts .hit'),p=$('ch-tip');
+  if(!t){if(p)p.hidden=true;return;}
+  if(!p){p=document.createElement('div');p.id='ch-tip';document.body.appendChild(p);}
+  p.textContent=t.dataset.tip;p.hidden=false;var w=p.offsetWidth;
+  p.style.left=Math.max(4,Math.min(window.innerWidth-w-4,e.clientX-w/2))+'px';p.style.top=Math.max(4,e.clientY-p.offsetHeight-14)+'px';
+}
+document.addEventListener('pointermove',chTip);document.addEventListener('pointerdown',chTip);
+document.addEventListener('scroll',hideChTip,true);window.addEventListener('hashchange',hideChTip);
+/* 寬度變了（視窗、從評分明細切回總覽）才重畫 */
+var chW=0;if(window.ResizeObserver)new ResizeObserver(function(){var w=$('s-repmain').clientWidth;if(w!==chW){chW=w;chDraw();}}).observe($('s-repmain'));
+var _sValRender=sValRender;sValRender=function(id){_sValRender(id);if(SP.id===id)chDraw();}; /* 行情更新：估價圖的目前股價跟著換 */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-chpick],[data-chseg],[data-chtb]');if(!t||curPage!=='stock')return;var d=t.dataset,s;
+  if(d.chpick!==undefined){SP.ex.cond=SP.ex.cond===+d.chpick?undefined:+d.chpick;$('s-cond').outerHTML=condHtml(CH.d.overview.conditions);s='[data-chpick="'+d.chpick+'"]';}
+  else if(d.chseg){CH.seg=d.chseg;document.querySelectorAll('[data-chseg]').forEach(function(b){var on=b.dataset.chseg===CH.seg;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});document.querySelectorAll('#s-charts [data-ch]').forEach(function(b){b.classList.toggle('on',b.dataset.ch===CH.seg);});chDraw();return;}
+  else{SP.ex['tb-'+d.chtb]=!SP.ex['tb-'+d.chtb];chDraw();s='[data-chtb="'+d.chtb+'"]';}
+  var b=document.querySelector(s);if(b)b.focus({preventScroll:true});
+});
+
+/* ---------- REPORT-05：研究報告頁（#/reports）。清單與開關都以後端回應為準 ---------- */
+var RO={c:null,ap:null,kw:'',flt:'all',menu:null,busy:false,tok:0,ld:false,at:0,okAt:0,err:null},RO_TTL=60000;
+/* 未上架原因：中文以這張表為準（12 碼）；不認得的代碼才用後端文字 */
+var BLOCK_ZH={SIGNOFF_INVALID:'簽章缺漏或版本不符',REVIEW_NOT_PASSED:'數字複查未通過',EVIDENCE_MISMATCH:'證據包與簽章不符',RUN_MISMATCH:'正式批次不符',PDF_MISMATCH:'PDF 缺漏或內容不符',SCAN_FAILED:'PDF 掃毒未通過',PARSE_FAILED:'報告內容解析失敗',CHART_SOURCE_INVALID:'圖表資料核對失敗',CONTENT_REJECTED:'發布內容格式不符',REPORT_VERSION_CONFLICT:'同版次報告內容不同',MANUAL_DRAFT_EXISTS:'同版已有手動草稿',INTERNAL_ERROR:'發布程序異常'};
+function roErr(r){
+  var code=r&&r.data&&r.data.error_code;
+  return {BAD_REQUEST:'後端不接受這個請求。',FORBIDDEN:'後端拒絕存取，請確認登入帳號。',NOT_FOUND:'找不到這項資料。',NOT_PUBLISHED:'目標版次沒有正式發布過，不能退回。',LINEAGE_MISMATCH:'目標版次的來源或 PDF 重新核對不符，沒有退回。',BAD_RESPONSE:'後端回傳的格式不符，已停止顯示。請回報給維護者。',NO_PREVIOUS_VERSION:'沒有上一版可退回。',VERSION_CONFLICT:'狀態已被更新，已重新讀取，請確認後再操作。'}[code]||(r&&r.status===409?'狀態已改變，已重新讀取，請確認後再操作。':repErr(r));
+}
+function roAgain(){if(curPage==='reports')roRender();}
+/* 清單與開關一起重讀：進頁、分頁恢復可見時超過 60 秒才讀；按「重新整理」或操作後立即讀。讀取中保留舊內容，
+   失敗也保留但寫明不是最新。tok 擋掉較早送出、較晚回來的回應 */
+function roLoad(force){
+  if(!force&&(RO.ld||(RO.c&&Date.now()-RO.at<RO_TTL)))return;
+  var tok=++RO.tok,left=2,bad=null;RO.ld=true;RO.at=Date.now();
+  if(!RO.c||!RO.c.r||!RO.c.r.ok)RO.c={loading:true,r:null};
+  function get(path,k){
+    function done(r){
+      if(tok!==RO.tok)return;
+      if(r.ok||!RO[k]||!RO[k].r||!RO[k].r.ok)RO[k]={loading:false,r:r};else bad=r;
+      if(k==='c'&&r.ok)roSync(r.data.items);
+      if(--left===0){RO.ld=false;RO.err=bad;if(!bad)RO.okAt=Date.now();}
+      roAgain();
+    }
+    KupeiAPI.req('GET',path).then(done,function(){done({ok:false,status:0,data:null});});
+  }
+  get('/reports/overview?fresh=1','c');get('/reports/auto-publish','ap');
+}
+/* 現行版換了（別的裝置發布或退回）：丟掉個股頁記住的舊清單，bridge 端也重讀 */
+function roSync(items){items.forEach(function(x){var c=RC[x.code],u=c&&c.r&&c.r.ok&&c.r.data.current,v=x.current;if(c&&c.r&&(!u||!v||u.period!==v.period||u.rev!==v.rev))delete RC[x.code];});}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&curPage==='reports'&&REP_ON&&!RO.busy)roRender();});
+function roName(x){return x.name||(BYID[x.code]?BYID[x.code].name:'');}
+function roPaused(x){return !!(x.current&&x.current.tracking&&x.current.tracking.state==='PAUSED');}
+function roItems(){
+  var a=RO.c&&RO.c.r&&RO.c.r.ok?RO.c.r.data.items.slice():[];
+  return a.sort(function(p,q){var x=p.current&&p.current.report_date||'',y=q.current&&q.current.report_date||'';return x<y?1:x>y?-1:p.code<q.code?-1:1;});
+}
+function roMatch(x){
+  var k=RO.kw.trim().toLowerCase();if(k&&(x.code+' '+roName(x)).toLowerCase().indexOf(k)<0)return false;
+  if(RO.flt==='paused')return roPaused(x);if(roPaused(x))return false;
+  if(RO.flt==='no')return !!(x.current&&x.current.conditions&&x.current.conditions.some(function(c){return c.met===false;}));
+  return RO.flt==='wait'?!!x.last_blocked:true;
+}
+function roRow(x){
+  var c=x.current,b=x.last_blocked,id=esc(x.code),cs=c&&c.conditions,un=cs?cs.filter(function(q){return q.met===null;}).length:0,open=RO.menu===x.code,t=c&&c.tracking;
+  return '<div class="ror" data-ror="'+id+'"><div><a class="ronm" href="#/stock/'+id+'/reports">'+id+' '+esc(roName(x))+'</a></div>'+
+    '<div class="sub">'+(c?esc(c.period)+'｜第 '+esc(c.rev)+' 版<br>報告日 '+esc(c.report_date||'未提供'):'目前沒有現行版')+'</div>'+
+    '<div>'+(cs?'<div class="rodots" role="img" aria-label="'+esc(cs.map(function(q){return COND_ZH[q.id]+metZh(q.met);}).join('、'))+'">'+cs.map(function(q){return '<i class="'+metCls(q.met)+'" title="'+esc(COND_ZH[q.id]+'：'+metZh(q.met))+'"></i>';}).join('')+'</div><span class="sub">'+cs.filter(function(q){return q.met===true;}).length+' 項成立'+(un?'、'+un+' 項待確認':'')+'</span>':c?'<span class="sub">這一版沒有條件資料</span>':'')+'</div>'+
+    '<div class="rosum">'+(b?'<div class="rowarn">新版未上架：'+esc(BLOCK_ZH[b.code]||b.message||'原因未提供')+(b.at?'（'+esc(tpTime(b.at))+'）':'')+'。'+(c?'仍顯示上一版。':'')+'</div>':'')+
+      (t&&t.state==='PAUSED'?'<span class="stag w">暫停更新</span> ':t&&t.state==='INVALID'?'<span class="stag w">追蹤狀態無法確認</span> ':'')+(c&&c.evidence_status==='PARTIAL'?'<span class="stag w" title="'+esc(c.partial_reasons.join('；'))+'">資料部分缺漏</span> ':'')+
+      (c?'<div class="rolead">'+esc(c.lead||'這一版沒有重點文字，請查看報告。')+'</div>':'')+'</div>'+
+    '<div class="roact">'+(c?'<a class="btn sm" href="#/stock/'+id+'/reports">查看</a><button class="btn sm" data-ropdf="'+id+'">PDF</button><button class="btn sm" data-romenu="'+id+'" aria-label="'+id+' '+esc(roName(x))+' 更多操作" aria-expanded="'+open+'">⋯</button>':'')+'</div>'+
+    (open&&c?'<div class="romore">'+roMore(x)+'</div>':'')+'</div>';
+}
+function roVers(x){ /* 同期已發布的版次，新到舊 */
+  var c=repLoad(x.code,false,roAgain);if(c.loading)return {loading:true};if(!c.r.ok)return {err:repErr(c.r)};
+  return {list:(c.r.data.periods||[]).filter(function(p){return p.status==='PUBLISHED';})};
+}
+function roPrev(x,list){return list.filter(function(p){return p.period===x.current.period&&p.published_at&&+p.revision<x.current.rev;}).sort(function(a,b){return b.revision-a.revision;})[0]||null;}
+function roMore(x){
+  var v=roVers(x);if(v.loading)return '<span class="sub">版次載入中…</span>';if(v.err)return '<span class="sub">'+esc(v.err)+'</span>';
+  var pv=roPrev(x,v.list);
+  return '<div><b>歷史版本</b> '+v.list.map(function(p){return '<a href="#/report/'+esc(x.code)+'/'+esc(p.period)+'/'+esc(p.revision)+'">'+esc(p.period)+' 第 '+esc(p.revision)+' 版'+(p.period===x.current.period&&+p.revision===x.current.rev?'（現行）':'')+'</a>';}).join('、')+'</div>'+
+    '<div>'+(pv?'<button class="btn sm" data-roback="'+esc(x.code)+'"'+(RO.busy?' disabled':'')+'>退回上一版（第 '+esc(pv.revision)+' 版）</button> <span class="sub">退回前會先請你確認；報告檔不刪除。</span>':'<span class="sub">同一期沒有上一版可退回。</span>')+'</div>';
+}
+function roListHtml(){
+  var c=RO.c;if(!c||c.loading)return '<div class="ror"><span class="placeholder" role="status">研究報告載入中…</span></div>';
+  if(!c.r.ok)return '<div class="ror"><span class="placeholder" role="status">研究報告清單讀取失敗：'+esc(roErr(c.r))+'</span><button class="btn sm" data-roretry="1">重試</button></div>';
+  return roItems().filter(roMatch).map(roRow).join('')||'<div class="ror"><span class="placeholder">'+(roItems().length?'沒有符合的報告。':'目前沒有報告。')+'</span></div>';
+}
+function roRender(){
+  roLoad(false);
+  var a=RO.ap&&RO.ap.r,it=roItems(),ps=it.filter(roPaused).length,bk=it.filter(function(x){return x.last_blocked;}).length,ok=RO.c.r&&RO.c.r.ok;
+  $('ro-count').innerHTML=ok?'共 '+it.length+' 家'+(ps?'，暫停更新 '+ps+' 家':'')+(bk?'，<span class="rowarn">'+bk+' 家新版未上架</span>':'')+(RO.c.r.data.dropped?'，<span class="rowarn">'+RO.c.r.data.dropped+' 筆資料格式不符，未顯示</span>':''):'';
+  $('ro-auto').innerHTML=!a?'<span class="sub">自動發布：讀取中…</span>':!a.ok?'<span class="sub">自動發布：狀態無法讀取</span>':
+    '<span class="sub">自動發布：'+(a.data.enabled?'開啟':'<span class="rowarn">已暫停，新報告不會自動上架</span>')+(a.data.pilot_codes.length?'（試行 '+esc(a.data.pilot_codes.join('、'))+'）':'')+'</span><button class="btn" data-roauto="1"'+(RO.busy?' disabled':'')+'>'+(a.data.enabled?'暫停發布':'恢復發布')+'</button>';
+  $('ro-upd').innerHTML=RO.ld?'更新中…':RO.err?'<span class="rowarn">更新失敗，以下不是最新資料'+(RO.okAt?'（上次更新 '+esc(tpTime(new Date(RO.okAt).toISOString()))+'）':'')+'</span>':RO.okAt?'更新 '+esc(tpTime(new Date(RO.okAt).toISOString())):'';
+  $('ro-re').disabled=RO.ld;$('ro-list').innerHTML=roListHtml();
+}
+function roPdf(code,btn){
+  var x=roItems().filter(function(q){return q.code===code;})[0];if(!x||!x.current)return;btn.disabled=true;
+  var k=code+'|'+x.current.period+'|'+x.current.rev;if(PC[k]&&PC[k].r&&!PC[k].r.ok)delete PC[k];
+  function go(){
+    btn.disabled=false;var r=PC[k].r,b=r.ok&&repPdfBtn(code,x.current.period,x.current.rev,r.data);
+    if(b)b.onclick();else toast(r.ok?'這一版沒有可下載的 PDF':'PDF 無法下載：'+repErr(r));
+  }
+  /* 個股頁可能正在載入同一份（回呼不是這裡的）：等它完成，最多 30 秒 */
+  var c=pubLoad(code,x.current.period,x.current.rev),n=0,w=setInterval(function(){if(c.r){clearInterval(w);go();}else if(++n>300){clearInterval(w);btn.disabled=false;toast('PDF 讀取逾時，請再試一次');}},100);
+}
+function roBack(code){
+  var x=roItems().filter(function(q){return q.code===code;})[0],v=x&&roVers(x),pv=v&&v.list&&roPrev(x,v.list);if(!pv||RO.busy)return;
+  if(!window.confirm('將 '+code+' '+roName(x)+' '+x.current.period+' 從第 '+x.current.rev+' 版退回第 '+pv.revision+' 版？\n報告檔不刪除；退回後，第 '+x.current.rev+' 版不會自動重新上架。'))return;
+  RO.busy=true;roRender();
+  KupeiAPI.req('POST','/reports/'+encodeURIComponent(code)+'/'+encodeURIComponent(x.current.period)+'/rollback',{rev:+pv.revision,expectedCurrent:x.current.rev}).then(function(r){return r;},function(){return {ok:false,status:0,data:null};}).then(function(r){
+    RO.busy=false;delete RC[code];Object.keys(PC).forEach(function(k){if(k.indexOf(code+'|')===0)delete PC[k];});RO.menu=null;
+    toast(r.ok?(r.data.unchanged?'第 '+pv.revision+' 版已經是現行版，沒有變更':'已退回第 '+pv.revision+' 版'):!r.status?'退回結果不明，已重新查詢':'無法退回：'+roErr(r));roLoad(true);roAgain();
+  });
+}
+function roAuto(){
+  var a=RO.ap&&RO.ap.r;if(!a||!a.ok||RO.busy)return;var on=!a.data.enabled;
+  if(on&&!window.confirm('恢復自動發布？\n通過檢查的新報告會直接上架'+(a.data.pilot_codes.length?'（目前只限 '+a.data.pilot_codes.join('、')+'）':'')+'。'))return;
+  RO.busy=true;roRender();
+  KupeiAPI.req('PUT','/reports/auto-publish',{enabled:on,baseVersion:a.data.version}).then(function(r){return r;},function(){return {ok:false,status:0,data:null};}).then(function(r){
+    RO.busy=false;if(r.ok){RO.ap={loading:false,r:r};roLoad(true);toast(r.data.enabled?'自動發布已開啟':'自動發布已暫停');}
+    else{roLoad(true);toast(!r.status?'操作結果不明（連線中斷），已重新查詢':'無法變更：'+roErr(r));}
+    roAgain();
+  });
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-ropdf],[data-romenu],[data-roback],[data-roauto],[data-roretry]');if(!t||curPage!=='reports')return;var d=t.dataset;
+  if(d.ropdf)roPdf(d.ropdf,t);
+  else if(d.romenu){RO.menu=RO.menu===d.romenu?null:d.romenu;$('ro-list').innerHTML=roListHtml();var b=document.querySelector('[data-romenu="'+d.romenu+'"]');if(b)b.focus({preventScroll:true});}
+  else if(d.roback)roBack(d.roback);else if(d.roauto)roAuto();else if(d.roretry){if(!RO.ld)roLoad(true);roRender();}
+});
+$('ro-q').addEventListener('input',function(){RO.kw=this.value;$('ro-list').innerHTML=roListHtml();});
+$('ro-f').addEventListener('change',function(){RO.flt=this.value;$('ro-list').innerHTML=roListHtml();});
 function repVd(v){return /^不成立/.test(v)?'n':/^成立/.test(v)?'y':'m';}
 function repDay(m){var s=String(m.claude_signoff&&m.claude_signoff.signed_at||'');return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):tpTime(m.generated_at);}
 function repTags(d,old){
   var t=d.tracking,m=d.publication;
-  return (t&&t.state==='PAUSED'?'<span class="stag w">暫停更新</span>':t&&t.state==='INVALID'?'<span class="stag w">追蹤狀態無法確認</span>':'')+(m&&m.evidence_status==='PARTIAL'?'<span class="stag w" title="'+esc(m.partial_reasons.join('；'))+'">資料不完整</span>':'')+(old?'<span class="stag a">歷史版本</span>':'');
+  return (t&&t.state==='PAUSED'?'<span class="stag w">暫停更新</span>':t&&t.state==='INVALID'?'<span class="stag w">追蹤狀態無法確認</span>':'')+(m&&m.evidence_status==='PARTIAL'?'<span class="stag w" title="'+esc(m.partial_reasons.join('；'))+'">資料部分缺漏</span>':'')+(old?'<span class="stag a">'+old+'</span>':'');
 }
 function repMainHtml(id,p,d,old){
   var full='<a href="#/report/'+esc(id)+'/'+esc(p.period)+'/'+esc(p.revision)+'">閱讀全文</a>';
@@ -1692,11 +1950,14 @@ function repMainHtml(id,p,d,old){
     return '<div class="card"><div class="schd"><h2>報告摘要</h2>'+repTags(d,old)+(rule?'<span class="sub">規則式整理，不是 AI 撰寫</span>':'')+'</div><div class="srow">'+esc(d.summary||'—').replace(/\r?\n/g,'<br>')+'</div></div>';
   }
   var m=d.publication,o=repParse(d),k=id+'|'+p.period+'|'+p.revision+'|',h='',paused=d.tracking&&d.tracking.state==='PAUSED';
-  if(o.cond.length)h+='<div class="card slts" id="s-cond"><h2>短期投資條件</h2>'+o.cond.map(function(x){var c=repVd(x.v);return '<span class="slt '+c+'"><i></i><span>'+esc(x.n)+(c==='m'?'：'+esc(x.v):'<span class="sr">：'+esc(x.v)+'</span>')+'</span></span>';}).join('')+'<span class="sub slg"><i></i>成立 <i class="n"></i>不成立'+(o.cond.some(function(x){return x.n==='空方論點';})?'｜空方論點亮燈＝空方未達翻轉門檻':'')+'</span></div>';
+  CH.d=d.presentation||null;
+  if(CH.d)h+=condHtml(CH.d.overview.conditions);
+  else if(o.cond.length)h+='<div class="card slts" id="s-cond"><h2>短期投資條件</h2>'+o.cond.map(function(x){var c=repVd(x.v);return '<span class="slt '+c+'"><i></i><span>'+esc(x.n)+(c==='m'?'：'+esc(x.v):'<span class="sr">：'+esc(x.v)+'</span>')+'</span></span>';}).join('')+'<span class="sub slg"><i></i>成立 <i class="n"></i>不成立'+(o.cond.some(function(x){return x.n==='空方論點';})?'｜空方論點亮燈＝空方未達翻轉門檻':'')+'</span></div>';
   h+='<div class="card" id="s-core"><div class="schd"><h2>'+(o.v3?'核心觀點':'V2 小結')+'</h2>'+repTags(d,old)+'<span class="sub">第 '+esc(m.revision)+' 版・報告日 '+esc(repDay(m))+(paused?'，之後的資料未反映':'')+'</span></div><div>'+
-    (o.core.map(function(x,i){return '<div class="srow">'+(x[0]?'<span class="lab">'+esc(x[0])+'</span>':'')+repTxt(k+'c'+i,x[1])+'</div>';}).join('')||'<div class="placeholder">這一版無法可靠分段，請'+full+'。</div>')+'</div></div>';
+    (o.core.map(function(x,i){return '<div class="srow">'+(x[0]?'<span class="lab">'+esc(x[0])+'</span>':'')+repTxt(k+'c'+i,x[1])+'</div>';}).join('')||'<div class="placeholder">這一版無法可靠分段，請'+full+'。</div>')+'</div>'+(m.evidence_status==='PARTIAL'?'<div class="sub">缺漏：'+esc(m.partial_reasons.join('；'))+'</div>':'')+'</div>';
   var th=o.th.length?'<div class="card" id="s-th"><div class="schd"><h2>論點 '+esc(o.th[0].k)+(o.th.length>1?'～'+esc(o.th[o.th.length-1].k):'')+'</h2><span class="sub">判定理由取自報告第 4 章</span></div><div>'+o.th.map(function(x,i){return '<div class="srow"><div class="h"><span>'+esc(x.k+' '+x.n)+'</span><span class="svd '+repVd(x.v)+'">'+esc(x.v)+'</span></div>'+(x.why?repTxt(k+'t'+i,x.why):'<span class="placeholder">判定理由無法辨識，請看全文。</span>')+'</div>';}).join('')+'</div></div>':'';
   var fl=o.cond.filter(function(x){return x.flip.trim();}),rk=fl.length?'<div class="card" id="s-risk"><div class="schd"><h2>風險：什麼會推翻判斷</h2><span class="sub">2.1 推翻條件</span></div><div>'+fl.map(function(x,i){return '<div class="srow"><span class="lab">'+esc(x.n)+'</span>'+repTxt(k+'r'+i,x.flip,'；')+'</div>';}).join('')+'</div></div>':'';
+  h+=chHtml(d);
   return h+(th&&rk?'<div class="sg2">'+th+rk+'</div>':th+rk);
 }
 /* 下載 PDF：只在後端標明可下載且雜湊與發布資料一致時提供，下載後再核對一次；個股頁與報告全文頁共用 */
@@ -1728,14 +1989,16 @@ sReport=function(id){
   if(!c.r.ok){off('錯誤',esc(repErr(c.r)));card.hidden=true;note(esc(repErr(c.r)),true);return;}
   var d=c.r.data||{},ps=d.periods||[],q=d.current_request,sel=Math.min(c.sel||0,Math.max(0,ps.length-1));
   $('s-reptag').textContent=q&&REQ_ACTIVE.indexOf(q.status)>=0?(REQ_ZH[q.status]||q.status):'';
-  $('s-period').innerHTML=ps.length?ps.map(function(p,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+repLabel(p)+'</option>';}).join(''):'<option>—</option>';
+  $('s-period').innerHTML=ps.length?ps.map(function(p,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+repLabel(p)+(p.current===true?'（現行）':'')+'</option>';}).join(''):'<option>—</option>';
   $('s-period').disabled=ps.length<2;$('s-period').hidden=!ps.length;
   var h=q&&REQ_ACTIVE.indexOf(q.status)>=0?'<div class="sub">'+reqLine(q)+'</div>':'';
   var p=ps[sel];
+  if(p&&p.status==='PUBLISHED'&&p.current===null||d.current_state==='UNKNOWN'&&ps.length)h+='<div class="sub rowarn" role="status">後端的現行版標記缺漏或矛盾，無法確認'+(p.current===null?'這一版是不是':'')+'現行版。<button class="btn sm" data-srretry="1">重試</button></div>';
+  else if(d.current_state==='NONE'&&ps.length)h+='<div class="sub" role="status">目前沒有現行版，以下版次只供查閱。</div>';
   if(!p){main.innerHTML='';$('s-report').innerHTML=h+'<div class="placeholder">尚無已發布報告。評分、估價、新聞與問題都可以照常使用。</div><div class="sub">'+(groupOf(id)?'加入自選不等於納入報告追蹤。':'加入自選也不會自動納入報告追蹤。')+'</div>';return;}
   var pc=pubLoad(id,p.period,p.revision,again),pd=pc.r&&pc.r.ok&&pc.r.data||null,m=pd&&pd.publication;
-  if(pc.loading){note('報告載入中…評分與估價可先閱讀。');main.setAttribute('aria-busy','true');}else if(!pd)note(esc(repErr(pc.r)),true);else main.innerHTML=repMainHtml(id,p,pd,sel>0);
-  h+='<div class="sub">'+(m?'報告日 '+esc(repDay(m))+'（股價 '+esc(m.price_date.slice(5))+'、估價 '+esc(m.valuation_date.slice(5))+'）':'發布 '+esc(tpTime(p.published_at)))+'</div>';
+  if(pc.loading){note('報告載入中…評分與估價可先閱讀。');main.setAttribute('aria-busy','true');}else if(!pd)note(esc(repErr(pc.r)),true);else{main.innerHTML=repMainHtml(id,p,pd,p.current===false?(p.status==='DRAFT'?'草稿':'歷史版本'):p.current===true&&sel>0?'較早期別':'');chDraw();}
+  h+='<div class="sub">'+(m?'報告日 '+esc(repDay(m))+'（股價 '+esc(m.price_date.slice(5))+'、估價 '+esc(m.valuation_date.slice(5))+'）':repWhen(p))+'</div>';
   h+='<div class="sacts" id="s-repacts"><a class="btn" href="#/report/'+esc(id)+'/'+esc(p.period)+'/'+esc(p.revision)+'">閱讀全文</a></div>';
   var tr=trackHtml(pd?pd.tracking:p.tracking,true);if(tr)h+='<div style="margin-top:8px">'+tr+'</div>';
   $('s-report').innerHTML=h;
@@ -1757,7 +2020,7 @@ function mdHtml(md,toc){
   return out.join('');
 }
 /* PDF 發布契約顯示（bridge 已驗證；這裡只負責排版，全部以純文字跳脫輸出）。新聞摘要是獨立內容，不是報告章節 */
-var PUB_ERR={NOT_PUBLISHED:'這份報告的發布狀態不是「已發布」',SCAN_NOT_PASSED:'掃毒結果不是通過',SIGNOFF_MISSING:'缺少 Claude 或 Codex 的最新簽章（或仍是待簽）',STOCK_MISMATCH:'報告的公司代號與網址不符',REVISION_MISMATCH:'報告版次與網址不符',PERIOD_MISMATCH:'報告期別與網址不符',SIGNOFF_VERSION_MISMATCH:'簽章的報告版本與報告不一致',BAD_SECTION:'含有白名單以外或重複的章節',SECTION_MISSING:'白名單章節不齊全',EMPTY_SECTION:'有章節沒有內容',OK_WITH_REASONS:'證據包狀態為 OK 但仍列有缺漏項目',PARTIAL_WITHOUT_REASONS:'證據包狀態為 PARTIAL 卻沒有缺漏項目'};
+var PUB_ERR={PRESENTATION_MISSING:'後端沒有回傳圖表的綁定資料',PRESENTATION_MISMATCH:'圖表與這份報告的綁定不符',UNKNOWN_FIELD:'含有契約以外的欄位',UNKNOWN_FORMAT:'發布格式版本不認得',BAD_OVERVIEW:'重點或條件資料不符',BAD_CONDITION:'條件檢核資料不符',BAD_CHARTS:'圖表資料不齊全',BAD_CHART_VALUATION:'估價圖資料不符',BAD_CHART_REVENUE:'月營收圖資料不符',BAD_CHART_EPS:'EPS 圖資料不符',BAD_CHART_MARGIN:'毛利率圖資料不符',NOT_PUBLISHED:'這份報告的發布狀態不是「已發布」',SCAN_NOT_PASSED:'掃毒結果不是通過',SIGNOFF_MISSING:'缺少 Claude 或 Codex 的最新簽章（或仍是待簽）',STOCK_MISMATCH:'報告的公司代號與網址不符',REVISION_MISMATCH:'報告版次與網址不符',PERIOD_MISMATCH:'報告期別與網址不符',SIGNOFF_VERSION_MISMATCH:'簽章的報告版本與報告不一致',BAD_SECTION:'含有白名單以外或重複的章節',SECTION_MISSING:'白名單章節不齊全',EMPTY_SECTION:'有章節沒有內容',OK_WITH_REASONS:'證據包狀態為 OK 但仍列有缺漏項目',PARTIAL_WITHOUT_REASONS:'證據包狀態為 PARTIAL 卻沒有缺漏項目'};
 function pubErrText(code){return (PUB_ERR[code]||'發布資料格式或欄位不符')+'（'+code+'）';}
 function pubSign(label,s){return '<tr><td>'+esc(label)+'</td><td>'+esc(s.signer||'—')+'</td><td>'+esc(s.signed_at||'—')+'</td><td>'+esc(s.report_version||'—')+'</td><td>'+esc(s.evidence||'—')+'</td><td>'+esc(s.result)+'</td></tr>';}
 function pubHtml(d){
@@ -1798,7 +2061,7 @@ rRender=function(id){
   var d=pc.r.data||{},toc=[],pt=d.pointer||{};
   if(PAGES){
     /* Pages：summary 一律當純文字（跳脫後只把換行轉 <br>，不解析 markdown）；連結只放 https */
-    $('r-sub').textContent=p+'｜'+rev+(REP_ST[d.status]||'')+'｜產生 '+tpTime(pt.published_at)+'｜'+(d.title||'—');
+    $('r-sub').textContent=p+'｜'+rev+(REP_ST[d.status]||'')+'｜產生 '+tpTime(pt.generated_at)+(pt.published_at?'｜發布 '+tpTime(pt.published_at):'')+'｜'+(d.title||'—');
     var fl=(d.files||[]).map(function(f){return '<li>'+(safeUrl(f.url)!=='#'?'<a href="'+esc(safeUrl(f.url))+'" target="_blank" rel="noopener noreferrer">'+esc(f.name)+'</a>':esc(f.name))+'</li>';}).join('');
     if(d.publication_error){
       $('r-body').innerHTML='<div class="placeholder">這份報告的發布資料未通過驗證，已停止顯示：'+esc(pubErrText(d.publication_error))+'。請回報給維護者。</div>';
@@ -1945,7 +2208,7 @@ function rsRenderPages(id,re){
   if(c.loading)hh='<div class="placeholder">載入中…</div>';
   else if(!c.r.ok)hh='<div class="placeholder">'+esc(repErr(c.r))+'</div>';
   else{var ps=d.periods||[],fs=d.failed||[];
-    hh=ps.length?ps.map(function(p){return '<div style="display:flex;gap:8px"><a href="#/report/'+esc(id)+'/'+esc(p.period)+'/'+esc(p.revision)+'">'+repLabel(p)+'</a><span class="sub">產生 '+esc(tpTime(p.published_at))+(p.title?'｜'+esc(p.title):'')+'</span></div>';}).join(''):'<div class="placeholder">尚無報告。</div>';
+    hh=ps.length?ps.map(function(p){return '<div style="display:flex;gap:8px"><a href="#/report/'+esc(id)+'/'+esc(p.period)+'/'+esc(p.revision)+'">'+repLabel(p)+'</a><span class="sub">'+repWhen(p)+(p.title?'｜'+esc(p.title):'')+'</span></div>';}).join(''):'<div class="placeholder">尚無報告。</div>';
     if(fs.length)hh+='<div class="sub">另有 '+fs.length+' 份產生失敗：'+fs.map(function(p){return repLabel(p);}).join('、')+'</div>';
     var rq=d.requests;
     hh+='<div class="sub" style="margin-top:6px">我的請求</div>'+(rq==null?'<div class="placeholder">'+(login?'請求紀錄暫時無法讀取。':'登入帳號後顯示自己的請求。')+'</div>':rq.length?rq.slice(0,20).map(function(r){return '<div class="sub" style="padding:2px 0">'+esc(r.period)+(r.rev!=null?' 版次 '+esc(r.rev):'')+'｜'+esc(REQ_ZH[r.status]||r.status)+'｜'+(r.trigger==='SCHEDULED'?'排程':'手動')+(r.settings?'｜'+r.settings.keywords.length+' 個關鍵字':'')+'｜送出 '+esc(tpTime(r.created_at))+(r.updated_at?'｜更新 '+esc(tpTime(r.updated_at)):'')+(r.message?'｜'+esc(reqMsg(r.message)):'')+'</div>';}).join(''):'<div class="placeholder">尚無請求。</div>');}
