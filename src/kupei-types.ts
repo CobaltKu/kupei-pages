@@ -206,23 +206,34 @@ export interface IntradayResponse {
 
 // ── FinMind 盤中 30 秒（K-54，2026-10-28）──
 /** 即時報價：[成交價(null＝今天還沒有成交), 漲跌, 累計成交量（單位照 FinMind）, 資料時間 "HH:MM:SS"（台灣時間）] */
-export type LiveQuote = [number | null, number | null, number | null, string]
+/**
+ * MARKET-07 每檔狀態（2026-12-17 起只看抓取時間，來源時間＝最後成交時間只供顯示）：
+ * ok 有今天的價且所屬層最近一次成功抓到它在門檻內（低量股最近沒成交也是 ok）；
+ * delayed 有今天的價但抓取時間超過門檻（批次失敗沿用舊價；門檻見 LiveLayers.*.delaySeconds，自選 60 秒、背景 300 秒起）；
+ * unavailable 沒有今天的有效價（今天還沒成交、零價，或只有前一交易日的價——不可當今天成交價）
+ */
+export type LiveQuoteState = 'ok' | 'delayed' | 'unavailable'
+/**
+ * [成交價|null, 漲跌|null, 累計成交量|null（單位照 FinMind）, 來源時間（最後成交）"HH:MM:SS", 狀態, 抓取時間 "HH:MM:SS"]；
+ * 兩個時間都是台灣時間、只有時分秒（日期取回應 at 的台灣日期）；後兩欄 2026-12-10 新增（舊後端沒有）
+ */
+export type LiveQuote = [number | null, number | null, number | null, string, LiveQuoteState?, string?]
 
 /**
- * GET /api/market/live：後端盤中每 30 秒抓一次 FinMind 全市場即時快照。**只限登入帳號**（FinMind 條款：即時資料不得對外公開）；
+ * GET /api/market/live：FinMind 盤中即時價（2026-12-10 MARKET-07 起分批：自選聯集每 15 秒、正式全母體約每 120 秒輪完一圈）。**只限登入帳號**（FinMind 條款：即時資料不得對外公開）；
  * 頁面要標「資料來源：FinMind」。抓不到（503 LIVE_UNAVAILABLE）或 stale 為 true 時改用 marketIntraday()（證交所 MIS）。
  */
 export interface LiveQuotes {
   source: 'finmind'
   /** 同 IntradayResponse.phase；交易日曆確定今天休市時是 CLOSED */
   phase: 'PRE' | 'OPEN' | 'CLOSED'
-  /** 資料時間（各檔最新的那一筆），ISO 8601 台灣時間 +08:00 */
+  /** 資料時間（今天各檔來源時間最新的那一筆），ISO 8601 台灣時間 +08:00 */
   at: string
-  /** 後端抓到這份的時間（UTC ISO 8601） */
+  /** 背景層（全母體）最近一次輪完一整圈的時間（UTC ISO 8601）；單批成功不會更新這個 */
   fetchedAt: string
-  /** true＝OPEN 時超過 120 秒沒更新，或資料日期不是今天 → 改用 marketIntraday() 或標示資料時間 */
+  /** true＝OPEN 時背景層超過 300 秒（降頻時放寬）沒輪完一圈，或資料日期不是今天 → 改用 marketIntraday() 或標示資料時間；個股看 LiveQuote 的狀態 */
   stale: boolean
-  /** 後端抓取間隔（秒），目前 30；前端輪詢不要比這個快 */
+  /** 自選層更新間隔（秒），目前 15、降頻時 30；前端輪詢不要比這個快 */
   intervalSeconds: number
   /**
    * true＝phase 是 CLOSED 且這份快照是今天（台灣）的＝今天的 FinMind 收盤快照（13:30 收盤後、13:36 再抓一次收盤快照）。
@@ -243,7 +254,32 @@ export interface LiveQuotes {
    * 也可能列出這份快照沒有的代號。沒有這個欄位時不要猜，當成兩個市場都還沒更新
    */
   markets?: { L: string[]; O: string[] }
+  /** MARKET-07 兩層排程狀態（舊後端沒有這個欄位） */
+  layers?: LiveLayers
   quotes: Record<string, LiveQuote>
+}
+
+/** MARKET-07：自選層與背景層各自的輪次、延遲、降頻 */
+export interface LiveLayers {
+  watch: { intervalSeconds: number; count: number; capped: number; lastRoundAt: string | null; lastRoundMs: number | null; failedBatches: number | null; delayed: boolean; /** 這一刻判 delayed 的抓取門檻（秒）；2026-12-17 新增 */ delaySeconds?: number }
+  all: {
+    targetSeconds: number
+    /** 實際輪完一圈的秒數；null＝降頻暫停 */
+    effectiveSeconds: number | null
+    count: number
+    batches: number
+    lastRoundAt: string | null
+    lastRoundMs: number | null
+    failedBatches: number | null
+    delayed: boolean
+    /** 這一刻判 delayed 的抓取門檻（秒）；2026-12-17 新增 */
+    delaySeconds?: number
+  }
+  /** level 0 正常、1 背景層減半、2 背景層暫停、3 自選也改 30 秒 */
+  degrade: { level: number; reason: string | null }
+  /** 還在退避（402／403／429…）時到什麼時候（UTC ISO） */
+  backoffUntil: string | null
+  states: Record<LiveQuoteState, number>
 }
 
 export interface Quote {
@@ -503,7 +539,14 @@ export interface ReportMeta {
   url: string | null
   files: ReportFile[]
   /**
-   * 這個版次的追蹤狀態（REPORT-04，Adem 2026-12-12 部署）。null＝後端沒有紀錄（舊版次），不代表 ACTIVE。
+   * REPORT-02（2026-11-13）：用 publish 發布的時間（ISO 8601，UTC）。DRAFT、FAILED、舊方式直接推 PUBLISHED 的是 null。
+   * 舊後端沒有這個欄位時當 null（kupei-client.ts 的 normalizeReportMeta／normalizeReport 會補）
+   */
+  publishedAt: string | null
+  /** REPORT-02：是不是這一期的現行版（沒有用 publish 發布過的期別全部 false）。舊後端沒有時當 false（normalizeReportMeta 會補） */
+  current: boolean
+  /**
+   * 這個版次的追蹤狀態（REPORT-04，2026-12-12）。null＝後端沒有紀錄（舊版次），不代表 ACTIVE。
    * 暫停只是標記：原 summary、簽章、PDF、發布時間都不變；display 是原報告自己的資料基準，不是最新資料日期。
    */
   tracking?: ReportTracking | null
@@ -531,6 +574,126 @@ export interface Report extends ReportMeta {
   summary: string | null
   /** 報告引用的參考檔 metadata（2026-10-28 起；沒有引用是空陣列）。下載只限上傳者本人（kupei.reportInputs.download） */
   inputs: ReportInputRef[]
+  /** REPORT-02：兩層發布的 lineage；推送時沒帶 publication 的版次是 null（舊後端沒有這個欄位時當 null，normalizeReport 會補） */
+  lineage: ReportLineage | null
+  /** REPORT-05：圖表資料（/2 內建或 /1 附掛，形狀相同）；沒有是 null，舊後端沒有這個欄位 */
+  presentation?: ReportPresentation | null
+}
+
+/** REPORT-05：五項條件的 id（順序固定） */
+export type ReportConditionId = 'kupei_events' | 'margin_of_safety' | 'short_term_momentum' | 'market_expectation' | 'bear_thesis'
+
+/** 估價區間；缺的值是 null（不補 0） */
+export interface ReportPriceRange {
+  lower: number | null
+  center: number | null
+  upper: number | null
+}
+
+/** REPORT-05：重點、五項條件、四張圖。百分比都是百分點（-4.12＝-4.12%）；整張圖沒資料是 null */
+export interface ReportPresentation {
+  /** EMBEDDED＝summary 內建（kupei-report-publication/2）；ATTACHED＝發布後附掛（/1） */
+  source: 'EMBEDDED' | 'ATTACHED'
+  overview: {
+    lead: string
+    /** met 為 null＝待確認，不是不成立（這時 data、flip 可能是 null） */
+    conditions: { id: ReportConditionId; met: boolean | null; data: string | null; flip: string | null }[]
+  }
+  charts: {
+    valuation: { unit: 'TWD'; reportPriceDate: string; reportPrice: number | null; kupei: ReportPriceRange | null; historicalPe: ReportPriceRange | null } | null
+    monthlyRevenue: { unit: 'TWD_100M'; points: { month: string; value: number | null; yoyPct: number | null }[] } | null
+    quarterlyEps: { unit: 'TWD'; points: { quarter: string; value: number | null; estimated: boolean }[] } | null
+    /** thresholdPct 只對應 points 的最後一季 */
+    grossMargin: { unit: 'PCT'; thresholdPct: number | null; points: { quarter: string; value: number | null }[] } | null
+  }
+  binding: {
+    reportVersion: string
+    /** 單篇 GET 的 summary 原字串（UTF-8）的 SHA-256 */
+    summarySha256: string
+    evidenceSha256: string
+    pdfSha256: string
+    /** 只供追查，後端無法驗證來源；EMBEDDED 固定 null */
+    sourcePackageSha256: string | null
+  }
+  /** 附掛時間（UTC）；EMBEDDED 是 null */
+  attachedAt: string | null
+}
+
+/** GET /api/reports/overview 的一家公司（REPORT-05；只限登入）。沒有現行版也沒有未上架原因的公司不會出現 */
+export interface ReportOverviewItem {
+  code: string
+  name: string | null
+  /** 有現行版的最新一期；null＝這家公司還沒有現行版 */
+  current: {
+    period: string
+    rev: number
+    reportVersion: string
+    /** YYYY-MM-DD：Claude 簽章日（台灣） */
+    reportDate: string | null
+    publishedAt: string
+    format: string
+    /** 沒有圖表資料的 /1 報告，lead、conditions 都是 null */
+    lead: string | null
+    conditions: { id: ReportConditionId; met: boolean | null }[] | null
+    evidenceStatus: 'OK' | 'PARTIAL'
+    partialReasons: string[]
+    tracking: ReportTracking | null
+  } | null
+  /** 最近一次未上架的原因；新版發布後清成 null */
+  lastBlocked: { code: string; message: string; at: string; period: string; reportVersion: string } | null
+}
+
+/** GET／PUT /api/reports/auto-publish（REPORT-05） */
+export interface ReportAutoPublish {
+  enabled: boolean
+  /** 可自動發布的公司；由後端維護，不能從網頁改 */
+  pilotCodes: string[]
+  /** PUT 時帶回當 baseVersion */
+  version: number
+  updatedAt: string | null
+  /** 最近一次操作的帳號；null＝系統預設 */
+  updatedBy: string | null
+}
+
+/** POST /api/reports/<code>/<period>/rollback 的結果；publishedAt 是目標版原本的發布時間 */
+export interface ReportRollbackResult {
+  status: 'ok'
+  current: number
+  publishedAt: string
+  unchanged: boolean
+}
+
+/** REPORT-02 新聞快照的一則（只有標題、來源、時間、原文連結、規則式摘要；不含全文） */
+export interface NewsSnapshotItem {
+  title: string
+  source: string
+  /** ISO 8601（UTC） */
+  publishedAt: string
+  /** https */
+  url: string
+  summary: string | null
+  matchedKeywords: string[]
+}
+
+/** REPORT-02（2026-11-13）：報告兩層發布的 lineage（PDF 母檔、新聞快照、評分項目、產生請求） */
+export interface ReportLineage {
+  reportVersion: string
+  /** 產生這一版用的評分批次 */
+  run: string
+  /** 16 位小寫 hex */
+  runHash: string
+  /** 產生請求的 id */
+  requestId: number
+  /** 引用的評分項目 id */
+  scoreItemIds: string[]
+  /** publish 的時間；DRAFT 是 null */
+  publishedAt: string | null
+  /** 是不是這一期的現行版 */
+  current: boolean
+  /** PDF 母檔的 metadata（參考檔已刪除是 null）。downloadable 為 true 才能 kupei.reportPdf 下載（已用 publish 發布的版次） */
+  pdf: { name: string; bytes: number; sha256: string; downloadable: boolean } | null
+  /** 推送時引用的新聞快照（快照不存在是 null） */
+  news: { id: string; sha256: string; createdAt: string; items: NewsSnapshotItem[] } | null
 }
 
 /** 報告引用的參考檔（不含上傳者） */
