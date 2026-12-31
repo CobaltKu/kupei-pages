@@ -1,0 +1,232 @@
+{
+  "snapshot201": {
+    "id": "ns_6a0ce47b03abbddd5a868fcf196355e2",
+    "sha256": "a7d429e59676548cfeb02ed8e4482718e3742212bda10c92640f3d64688754dd",
+    "count": 1,
+    "createdAt": "2026-12-31T02:53:29.546Z",
+    "created": true
+  },
+  "snapshot200": {
+    "id": "ns_6a0ce47b03abbddd5a868fcf196355e2",
+    "sha256": "a7d429e59676548cfeb02ed8e4482718e3742212bda10c92640f3d64688754dd",
+    "count": 1,
+    "createdAt": "2026-12-31T02:53:29.546Z",
+    "created": false
+  },
+  "draftGet": {
+    "period": "2025Q3",
+    "rev": 1,
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00.000Z",
+    "url": null,
+    "files": [],
+    "publishedAt": null,
+    "current": false,
+    "tracking": null,
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2025Q3\",\"revision\":1,\"report_version\":\"F1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"F1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"F1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "inputs": [
+      {
+        "id": "in_33294c9ef1dd00f3618922db3688cccf",
+        "name": "r.pdf",
+        "mime": "application/pdf",
+        "bytes": 33,
+        "sha256": "6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a",
+        "createdAt": "2026-12-31T02:53:29.642Z"
+      }
+    ],
+    "lineage": {
+      "reportVersion": "F1",
+      "run": "local_full_20261014_171209",
+      "runHash": "0617b2d9825d14d7",
+      "requestId": 900000000009,
+      "scoreItemIds": [],
+      "publishedAt": null,
+      "current": false,
+      "pdf": {
+        "name": "r.pdf",
+        "bytes": 33,
+        "sha256": "6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a",
+        "downloadable": false
+      },
+      "news": {
+        "id": "ns_6a0ce47b03abbddd5a868fcf196355e2",
+        "sha256": "a7d429e59676548cfeb02ed8e4482718e3742212bda10c92640f3d64688754dd",
+        "createdAt": "2026-12-31T02:53:29.546Z",
+        "items": [
+          {
+            "title": "測試新聞 myayyvzm",
+            "source": "測試媒體",
+            "publishedAt": "2026-12-22T01:00:00.000Z",
+            "url": "https://example.com/n1",
+            "summary": "摘要",
+            "matchedKeywords": [
+              "營收"
+            ]
+          }
+        ]
+      }
+    },
+    "presentation": null
+  },
+  "publishedGet": {
+    "period": "2025Q3",
+    "rev": 1,
+    "status": "PUBLISHED",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00.000Z",
+    "url": null,
+    "files": [],
+    "publishedAt": "2026-12-31T02:53:29.855Z",
+    "current": true,
+    "tracking": {
+      "state": "ACTIVE",
+      "reportVersion": "F1",
+      "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+      },
+      "updatedAt": "2026-12-31T02:53:29.855Z"
+    },
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2025Q3\",\"revision\":1,\"report_version\":\"F1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"F1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"F1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "inputs": [
+      {
+        "id": "in_33294c9ef1dd00f3618922db3688cccf",
+        "name": "r.pdf",
+        "mime": "application/pdf",
+        "bytes": 33,
+        "sha256": "6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a",
+        "createdAt": "2026-12-31T02:53:29.642Z"
+      }
+    ],
+    "lineage": {
+      "reportVersion": "F1",
+      "run": "local_full_20261014_171209",
+      "runHash": "0617b2d9825d14d7",
+      "requestId": 900000000009,
+      "scoreItemIds": [],
+      "publishedAt": "2026-12-31T02:53:29.855Z",
+      "current": true,
+      "pdf": {
+        "name": "r.pdf",
+        "bytes": 33,
+        "sha256": "6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a",
+        "downloadable": true
+      },
+      "news": {
+        "id": "ns_6a0ce47b03abbddd5a868fcf196355e2",
+        "sha256": "a7d429e59676548cfeb02ed8e4482718e3742212bda10c92640f3d64688754dd",
+        "createdAt": "2026-12-31T02:53:29.546Z",
+        "items": [
+          {
+            "title": "測試新聞 myayyvzm",
+            "source": "測試媒體",
+            "publishedAt": "2026-12-22T01:00:00.000Z",
+            "url": "https://example.com/n1",
+            "summary": "摘要",
+            "matchedKeywords": [
+              "營收"
+            ]
+          }
+        ]
+      }
+    },
+    "presentation": {
+      "source": "ATTACHED",
+      "overview": {
+        "lead": "重點文字",
+        "conditions": [
+          {
+            "id": "kupei_events",
+            "met": true,
+            "data": "數據",
+            "flip": "推翻條件"
+          },
+          {
+            "id": "margin_of_safety",
+            "met": true,
+            "data": "數據",
+            "flip": "推翻條件"
+          },
+          {
+            "id": "short_term_momentum",
+            "met": true,
+            "data": "數據",
+            "flip": "推翻條件"
+          },
+          {
+            "id": "market_expectation",
+            "met": true,
+            "data": "數據",
+            "flip": "推翻條件"
+          },
+          {
+            "id": "bear_thesis",
+            "met": null,
+            "data": "數據",
+            "flip": "推翻條件"
+          }
+        ]
+      },
+      "charts": {
+        "valuation": {
+          "unit": "TWD",
+          "reportPriceDate": "2026-12-22",
+          "reportPrice": 227,
+          "kupei": {
+            "lower": 168.21,
+            "center": 366.8,
+            "upper": 488.84
+          },
+          "historicalPe": null
+        },
+        "monthlyRevenue": {
+          "unit": "TWD_100M",
+          "points": [
+            {
+              "month": "2026-11",
+              "value": 6.51534,
+              "yoyPct": -4.12
+            }
+          ]
+        },
+        "quarterlyEps": {
+          "unit": "TWD",
+          "points": [
+            {
+              "quarter": "2026Q4",
+              "value": 4.65,
+              "estimated": true
+            }
+          ]
+        },
+        "grossMargin": {
+          "unit": "PCT",
+          "thresholdPct": 37.7,
+          "points": [
+            {
+              "quarter": "2026Q3",
+              "value": 40.65
+            }
+          ]
+        }
+      },
+      "binding": {
+        "reportVersion": "F1",
+        "summarySha256": "0c71f80cf4c9faa194cf38497cabcc185d64ed81bcb8f19877f27f9528bebcd2",
+        "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "pdfSha256": "6cde03d9292c43eba0db0abfbf7efcf9fe490a3fb723c060595fc3f1b512a26a",
+        "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "attachedAt": "2026-12-31T02:53:29.913Z"
+    }
+  },
+  "presentationAfterRemoved": {
+    "status": "ok",
+    "attachedAt": "2026-12-31T02:53:29.913Z",
+    "unchanged": true
+  }
+}

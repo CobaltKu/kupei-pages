@@ -2284,7 +2284,8 @@
           "id",
           "sha256",
           "count",
-          "createdAt"
+          "createdAt",
+          "created"
         ],
         "properties": {
           "id": {
@@ -2304,6 +2305,10 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "true＝這次新增；false＝同內容重送"
           }
         }
       },
@@ -5068,7 +5073,7 @@
     "/api/reports/{code}/news-snapshots": {
       "post": {
         "summary": "建立新聞快照（REPORT-02；推送權杖專用）",
-        "description": "報告管線把這次引用的新聞存成不可變的快照，回 id 與 sha256，推送報告時放進 publication。只存標題、來源、時間、原文連結、摘要（不保存全文）。同一個 batch 順便清掉這家公司建立超過 30 天、沒有任何報告引用的舊快照（一次最多 20 筆）",
+        "description": "報告管線把這次引用的新聞存成不可變的快照，回 id 與 sha256，推送報告時放進 publication。只存標題、來源、時間、原文連結、摘要（不保存全文）。同一個 batch 順便清掉這家公司建立超過 30 天、沒有任何報告引用的舊快照（一次最多 20 筆）。REPORT-05：同公司、30 天內（含剛好 30 天）已有同 sha256 的快照時回 200 與原本的 id、createdAt（created: false）",
         "security": [
           {
             "ingest": []
@@ -5090,6 +5095,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "重送：回原本那一份（created: false）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsSnapshotCreated"
+                }
+              }
+            }
+          },
           "201": {
             "description": "已建立",
             "content": {
@@ -6304,7 +6319,8 @@
               }
             }
           }
-        }
+        },
+        "description": "。兩種形狀：登入帳號的回應含 updatedBy；推送權杖的回應省略 updatedBy 這個鍵"
       },
       "put": {
         "summary": "暫停或恢復自動發布；只限登入權杖（REPORT-05；尚未上線）",
@@ -6688,7 +6704,8 @@
                   },
                   "attemptedAt": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "description": "ISO 8601（含時區）。後端正規化成 UTC 毫秒（YYYY-MM-DDTHH:mm:ss.sssZ）後存放與比對；最多可比伺服器時間快 600000 毫秒（含），超過回 400。重送要用同一個時間"
                   }
                 },
                 "additionalProperties": false
