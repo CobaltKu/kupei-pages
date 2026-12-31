@@ -1,0 +1,3703 @@
+{
+ "what": "REPORT-05 isolated request/response capture. Synthetic report content, local test accounts and tokens; not production.",
+ "backendCommit": "e1b275b05126bcf82b458b1dab556f3bacfc7185",
+ "environment": "workerd (wrangler dev) + local D1 + local R2; migrations 0001-0016 applied locally",
+ "runDateTaipei": "2026-12-30",
+ "spec": "tests/e2e/report-pipeline.spec.mjs T-85..T-90, 6 passed, 0 failed; a scratch copy that only adds response logging",
+ "as": "push = report push token, login = signed-in account, read / write = legacy tokens",
+ "note": "No headers or tokens recorded. updatedBy is redacted. Requests sent outside the logging helper (PDF upload, account creation, manifest) are not included.",
+ "exchanges": [
+  {
+   "n": 0,
+   "test": "T-85",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 1,
+    "updatedAt": "2026-12-30T08:08:17.077Z",
+    "updatedBy": null
+   }
+  },
+  {
+   "n": 1,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/pipeline-publications",
+   "request": {
+    "reportVersion": "A1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_0d168560fbd85f43767aa9f4c4346710",
+    "requestId": 900000000001,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": null,
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 2,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/pipeline-publications",
+   "request": {
+    "reportVersion": "A1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_0d168560fbd85f43767aa9f4c4346710",
+    "requestId": 900000000001,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": null,
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 3,
+   "test": "T-85",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/requests?status=QUEUED&limit=200",
+   "request": null,
+   "status": 200,
+   "body": {
+    "requests": []
+   }
+  },
+  {
+   "n": 4,
+   "test": "T-85",
+   "as": "push",
+   "method": "PATCH",
+   "path": "/api/reports/requests/900000000001",
+   "request": {
+    "status": "RUNNING"
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "INVALID_TRANSITION",
+     "message": "管線發布紀錄的狀態由後端計算，不能修改；失敗請用 PUT …/<period>/blocked 回報",
+     "details": {
+      "source": "PIPELINE",
+      "to": "RUNNING"
+     }
+    }
+   }
+  },
+  {
+   "n": 5,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_2f55ffe8534f0c82b8769b58c02f3957",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:19.707Z"
+   }
+  },
+  {
+   "n": 6,
+   "test": "T-85",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q1/1",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/2\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q1\",\"revision\":1,\"report_version\":\"A1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"A1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"A1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}],\"overview\":{\"lead\":\"重點文字\",\"conditions\":[{\"id\":\"kupei_events\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"margin_of_safety\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"short_term_momentum\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"market_expectation\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"bear_thesis\",\"met\":null,\"data\":\"數據\",\"flip\":\"推翻條件\"}]},\"charts\":{\"valuation\":{\"unit\":\"TWD\",\"reportPriceDate\":\"2026-12-22\",\"reportPrice\":227,\"kupei\":{\"lower\":168.21,\"center\":366.8,\"upper\":488.84},\"historicalPe\":null},\"monthlyRevenue\":{\"unit\":\"TWD_100M\",\"points\":[{\"month\":\"2026-11\",\"value\":6.51534,\"yoyPct\":-4.12}]},\"quarterlyEps\":{\"unit\":\"TWD\",\"points\":[{\"quarter\":\"2026Q4\",\"value\":4.65,\"estimated\":true}]},\"grossMargin\":{\"unit\":\"PCT\",\"thresholdPct\":37.7,\"points\":[{\"quarter\":\"2026Q3\",\"value\":40.65}]}}}",
+    "requestId": 900000000001,
+    "publication": {
+     "pdfInputId": "in_69d3d7dfcb97680f58f8897456cb9aa9",
+     "reportVersion": "A1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_2f55ffe8534f0c82b8769b58c02f3957",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 7,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/pipeline-publications",
+   "request": {
+    "reportVersion": "A1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_0d168560fbd85f43767aa9f4c4346710",
+    "requestId": 900000000001,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "DRAFT",
+    "current": false,
+    "pdfInputId": "in_69d3d7dfcb97680f58f8897456cb9aa9",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 8,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/1/publish",
+   "request": null,
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "AUTO_PUBLISH_PAUSED",
+     "message": "自動發布目前暫停",
+     "details": {
+      "version": 1
+     }
+    }
+   }
+  },
+  {
+   "n": 9,
+   "test": "T-85",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 1,
+    "updatedAt": "2026-12-30T08:08:17.077Z",
+    "updatedBy": null
+   }
+  },
+  {
+   "n": 10,
+   "test": "T-85",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": true,
+    "baseVersion": 1
+   },
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 2,
+    "updatedAt": "2026-12-30T08:08:19.763Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 11,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/1/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:19.769Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 12,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/1/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:19.769Z",
+    "unchanged": true
+   }
+  },
+  {
+   "n": 13,
+   "test": "T-85",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q1/pipeline-publications",
+   "request": {
+    "reportVersion": "A1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_0d168560fbd85f43767aa9f4c4346710",
+    "requestId": 900000000001,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "PUBLISHED",
+    "current": true,
+    "pdfInputId": "in_69d3d7dfcb97680f58f8897456cb9aa9",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 14,
+   "test": "T-85",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "code": "8081",
+      "name": "致新",
+      "current": {
+       "period": "2024Q1",
+       "rev": 1,
+       "reportVersion": "A1",
+       "reportDate": "2026-12-23",
+       "publishedAt": "2026-12-30T08:08:19.769Z",
+       "format": "kupei-report-publication/2",
+       "lead": "重點文字",
+       "conditions": [
+        {
+         "id": "kupei_events",
+         "met": true
+        },
+        {
+         "id": "margin_of_safety",
+         "met": true
+        },
+        {
+         "id": "short_term_momentum",
+         "met": true
+        },
+        {
+         "id": "market_expectation",
+         "met": true
+        },
+        {
+         "id": "bear_thesis",
+         "met": null
+        }
+       ],
+       "evidenceStatus": "OK",
+       "partialReasons": [],
+       "tracking": {
+        "state": "ACTIVE",
+        "reportVersion": "A1",
+        "display": {
+         "evidenceDate": "2026-12-21",
+         "priceDate": "2026-12-22",
+         "financialPeriod": "2026Q3",
+         "scorePeriod": "2026Q3",
+         "valuationDate": "2026-12-22"
+        },
+        "updatedAt": "2026-12-30T08:08:19.769Z"
+       }
+      },
+      "lastBlocked": null
+     }
+    ]
+   }
+  },
+  {
+   "n": 15,
+   "test": "T-85",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/8081/2024Q1/1",
+   "request": null,
+   "status": 200,
+   "body": {
+    "period": "2024Q1",
+    "rev": 1,
+    "status": "PUBLISHED",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00.000Z",
+    "url": null,
+    "files": [],
+    "publishedAt": "2026-12-30T08:08:19.769Z",
+    "current": true,
+    "tracking": {
+     "state": "ACTIVE",
+     "reportVersion": "A1",
+     "display": {
+      "evidenceDate": "2026-12-21",
+      "priceDate": "2026-12-22",
+      "financialPeriod": "2026Q3",
+      "scorePeriod": "2026Q3",
+      "valuationDate": "2026-12-22"
+     },
+     "updatedAt": "2026-12-30T08:08:19.769Z"
+    },
+    "summary": "{\"format\":\"kupei-report-publication/2\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q1\",\"revision\":1,\"report_version\":\"A1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"A1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"A1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}],\"overview\":{\"lead\":\"重點文字\",\"conditions\":[{\"id\":\"kupei_events\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"margin_of_safety\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"short_term_momentum\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"market_expectation\",\"met\":true,\"data\":\"數據\",\"flip\":\"推翻條件\"},{\"id\":\"bear_thesis\",\"met\":null,\"data\":\"數據\",\"flip\":\"推翻條件\"}]},\"charts\":{\"valuation\":{\"unit\":\"TWD\",\"reportPriceDate\":\"2026-12-22\",\"reportPrice\":227,\"kupei\":{\"lower\":168.21,\"center\":366.8,\"upper\":488.84},\"historicalPe\":null},\"monthlyRevenue\":{\"unit\":\"TWD_100M\",\"points\":[{\"month\":\"2026-11\",\"value\":6.51534,\"yoyPct\":-4.12}]},\"quarterlyEps\":{\"unit\":\"TWD\",\"points\":[{\"quarter\":\"2026Q4\",\"value\":4.65,\"estimated\":true}]},\"grossMargin\":{\"unit\":\"PCT\",\"thresholdPct\":37.7,\"points\":[{\"quarter\":\"2026Q3\",\"value\":40.65}]}}}",
+    "inputs": [
+     {
+      "id": "in_69d3d7dfcb97680f58f8897456cb9aa9",
+      "name": "r.pdf",
+      "mime": "application/pdf",
+      "bytes": 33,
+      "sha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+      "createdAt": "2026-12-30T08:08:19.730Z"
+     }
+    ],
+    "lineage": {
+     "reportVersion": "A1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "requestId": 900000000001,
+     "scoreItemIds": [],
+     "publishedAt": "2026-12-30T08:08:19.769Z",
+     "current": true,
+     "pdf": {
+      "name": "r.pdf",
+      "bytes": 33,
+      "sha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+      "downloadable": true
+     },
+     "news": {
+      "id": "ns_2f55ffe8534f0c82b8769b58c02f3957",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "createdAt": "2026-12-30T08:08:19.707Z",
+      "items": []
+     }
+    },
+    "presentation": {
+     "source": "EMBEDDED",
+     "overview": {
+      "lead": "重點文字",
+      "conditions": [
+       {
+        "id": "kupei_events",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "margin_of_safety",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "short_term_momentum",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "market_expectation",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "bear_thesis",
+        "met": null,
+        "data": "數據",
+        "flip": "推翻條件"
+       }
+      ]
+     },
+     "charts": {
+      "valuation": {
+       "unit": "TWD",
+       "reportPriceDate": "2026-12-22",
+       "reportPrice": 227,
+       "kupei": {
+        "lower": 168.21,
+        "center": 366.8,
+        "upper": 488.84
+       },
+       "historicalPe": null
+      },
+      "monthlyRevenue": {
+       "unit": "TWD_100M",
+       "points": [
+        {
+         "month": "2026-11",
+         "value": 6.51534,
+         "yoyPct": -4.12
+        }
+       ]
+      },
+      "quarterlyEps": {
+       "unit": "TWD",
+       "points": [
+        {
+         "quarter": "2026Q4",
+         "value": 4.65,
+         "estimated": true
+        }
+       ]
+      },
+      "grossMargin": {
+       "unit": "PCT",
+       "thresholdPct": 37.7,
+       "points": [
+        {
+         "quarter": "2026Q3",
+         "value": 40.65
+        }
+       ]
+      }
+     },
+     "binding": {
+      "reportVersion": "A1",
+      "summarySha256": "94da54d96fd1541dd462e8715ed2e03fb4b3bcdcce255607acf31e063cc71b08",
+      "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pdfSha256": "fea2adef94ab0da5582e170473553d933f783942276630e490ca7f6fb974ae99",
+      "sourcePackageSha256": null
+     },
+     "attachedAt": null
+    }
+   }
+  },
+  {
+   "n": 16,
+   "test": "T-86",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 2,
+    "updatedAt": "2026-12-30T08:08:19.763Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 17,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_257de6932e22cbb012891400d4d29cd2",
+    "requestId": 900000000002,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": null,
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 18,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_1d2e26cadeb2f67bdd96fb9d4fc39b58",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:19.840Z"
+   }
+  },
+  {
+   "n": 19,
+   "test": "T-86",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q2/1",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q2\",\"revision\":1,\"report_version\":\"B1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"B1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"B1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000002,
+    "publication": {
+     "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+     "reportVersion": "B1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_1d2e26cadeb2f67bdd96fb9d4fc39b58",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 20,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/1/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:19.859Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 21,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "REPORT_VERSION_CONFLICT",
+     "message": "報告版本 B1 已用在 rev 1，證據或 PDF 的 SHA-256 不同",
+     "details": {
+      "rev": 1,
+      "blockedRecorded": true
+     }
+    }
+   }
+  },
+  {
+   "n": 22,
+   "test": "T-86",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "code": "8081",
+      "name": "致新",
+      "current": {
+       "period": "2024Q2",
+       "rev": 1,
+       "reportVersion": "B1",
+       "reportDate": "2026-12-23",
+       "publishedAt": "2026-12-30T08:08:19.859Z",
+       "format": "kupei-report-publication/1",
+       "lead": null,
+       "conditions": null,
+       "evidenceStatus": "OK",
+       "partialReasons": [],
+       "tracking": {
+        "state": "ACTIVE",
+        "reportVersion": "B1",
+        "display": {
+         "evidenceDate": "2026-12-21",
+         "priceDate": "2026-12-22",
+         "financialPeriod": "2026Q3",
+         "scorePeriod": "2026Q3",
+         "valuationDate": "2026-12-22"
+        },
+        "updatedAt": "2026-12-30T08:08:19.859Z"
+       }
+      },
+      "lastBlocked": {
+       "code": "REPORT_VERSION_CONFLICT",
+       "message": "同版次報告內容不同",
+       "at": "2026-12-30T08:08:19.867Z",
+       "period": "2024Q2",
+       "reportVersion": "B1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 23,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "other",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "RUN_MISMATCH",
+     "message": "正式批次和這份報告鎖定的不同",
+     "details": {
+      "run": "local_full_20261014_171209",
+      "runHash": "0617b2d9825d14d7",
+      "blockedRecorded": true
+     }
+    }
+   }
+  },
+  {
+   "n": 24,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_5ae5558804d8d722d886cdf9cd295b3c",
+    "requestId": 900000000003,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 25,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_5ae5558804d8d722d886cdf9cd295b3c",
+    "requestId": 900000000003,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 26,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_5ae5558804d8d722d886cdf9cd295b3c",
+    "requestId": 900000000003,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 27,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_5ae5558804d8d722d886cdf9cd295b3c",
+    "requestId": 900000000003,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 28,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/pipeline-publications",
+   "request": {
+    "reportVersion": "B2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_5ae5558804d8d722d886cdf9cd295b3c",
+    "requestId": 900000000003,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 29,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_c56e49c6ff148babc977a17250bcd97c",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:19.905Z"
+   }
+  },
+  {
+   "n": 30,
+   "test": "T-86",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q2/2",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q2\",\"revision\":2,\"report_version\":\"B9\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"B9\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"B9\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000003,
+    "publication": {
+     "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+     "reportVersion": "B9",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_c56e49c6ff148babc977a17250bcd97c",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "LINEAGE_MISMATCH",
+     "message": "lineage 不符，沒有寫入：REPORT_VERSION_MISMATCH",
+     "details": {
+      "failed": [
+       "REPORT_VERSION_MISMATCH"
+      ],
+      "blockedRecorded": true
+     }
+    }
+   }
+  },
+  {
+   "n": 31,
+   "test": "T-86",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q2/2",
+   "request": {
+    "status": "PUBLISHED",
+    "title": "x",
+    "generatedAt": "2026-12-23T02:00:00Z"
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "VERSION_CONFLICT",
+     "message": "這個 rev 已配給管線發布紀錄，只收帶那一筆 requestId 與 publication 的 DRAFT",
+     "details": {
+      "requestId": 900000000003,
+      "code": "8081",
+      "period": "2024Q2",
+      "rev": 2
+     }
+    }
+   }
+  },
+  {
+   "n": 32,
+   "test": "T-86",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/8081",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "period": "2024Q2",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.859Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.859Z"
+      }
+     },
+     {
+      "period": "2024Q1",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.769Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "A1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.769Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 33,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_26d36eb37f933e44c00d967d05b8c640",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:19.921Z"
+   }
+  },
+  {
+   "n": 34,
+   "test": "T-86",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q2/2",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q2\",\"revision\":2,\"report_version\":\"B2\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"c36cc0e7249f39270ab708bccf925f67d288efd61a2bd3773d4edc56dfd16b5d\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"B2\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"B2\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000003,
+    "publication": {
+     "pdfInputId": "in_c6e286a2c737f982dbc6be2b32603346",
+     "reportVersion": "B2",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_26d36eb37f933e44c00d967d05b8c640",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 35,
+   "test": "T-86",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q2/2/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 2,
+    "publishedAt": "2026-12-30T08:08:19.932Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 36,
+   "test": "T-86",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "code": "8081",
+      "name": "致新",
+      "current": {
+       "period": "2024Q2",
+       "rev": 2,
+       "reportVersion": "B2",
+       "reportDate": "2026-12-23",
+       "publishedAt": "2026-12-30T08:08:19.932Z",
+       "format": "kupei-report-publication/1",
+       "lead": null,
+       "conditions": null,
+       "evidenceStatus": "OK",
+       "partialReasons": [],
+       "tracking": {
+        "state": "ACTIVE",
+        "reportVersion": "B2",
+        "display": {
+         "evidenceDate": "2026-12-21",
+         "priceDate": "2026-12-22",
+         "financialPeriod": "2026Q3",
+         "scorePeriod": "2026Q3",
+         "valuationDate": "2026-12-22"
+        },
+        "updatedAt": "2026-12-30T08:08:19.932Z"
+       }
+      },
+      "lastBlocked": null
+     }
+    ]
+   }
+  },
+  {
+   "n": 37,
+   "test": "T-87",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 2,
+    "updatedAt": "2026-12-30T08:08:19.763Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 38,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/pipeline-publications",
+   "request": {
+    "reportVersion": "C1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_4670350e84d7ab306b6b4704a4b0762c",
+    "requestId": 900000000004,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": null,
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 39,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_70afed4dca38dec70526885942480f99",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:19.981Z"
+   }
+  },
+  {
+   "n": 40,
+   "test": "T-87",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q3/1",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q3\",\"revision\":1,\"report_version\":\"C1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"C1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"C1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000004,
+    "publication": {
+     "pdfInputId": "in_085143303164f9456daf268b07a1342e",
+     "reportVersion": "C1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_70afed4dca38dec70526885942480f99",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 41,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/1/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:19.998Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 42,
+   "test": "T-87",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 1
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "NO_PREVIOUS_VERSION",
+     "message": "這一期沒有其他曾發布的版次可以退回"
+    }
+   }
+  },
+  {
+   "n": 43,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/pipeline-publications",
+   "request": {
+    "reportVersion": "C2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_c077bd2c28ea7cd1e4fdaeb02e39bfa0",
+    "requestId": 900000000005,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_085143303164f9456daf268b07a1342e",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 44,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_3ccc859a3c5201b1ebae9440cf61c581",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:20.017Z"
+   }
+  },
+  {
+   "n": 45,
+   "test": "T-87",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q3/2",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q3\",\"revision\":2,\"report_version\":\"C2\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"C2\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"C2\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000005,
+    "publication": {
+     "pdfInputId": "in_085143303164f9456daf268b07a1342e",
+     "reportVersion": "C2",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_3ccc859a3c5201b1ebae9440cf61c581",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 46,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/2/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 2,
+    "publishedAt": "2026-12-30T08:08:20.026Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 47,
+   "test": "T-87",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/8081",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "period": "2024Q3",
+      "rev": 2,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:20.026Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C2",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:20.026Z"
+      }
+     },
+     {
+      "period": "2024Q3",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.998Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.998Z"
+      }
+     },
+     {
+      "period": "2024Q2",
+      "rev": 2,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.932Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B2",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.932Z"
+      }
+     },
+     {
+      "period": "2024Q2",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.859Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.859Z"
+      }
+     },
+     {
+      "period": "2024Q1",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.769Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "A1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.769Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 48,
+   "test": "T-87",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 99
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "VERSION_CONFLICT",
+     "message": "現行版已經不是 99（目前 2），沒有退回",
+     "details": {
+      "reason": "CURRENT_CHANGED",
+      "current": 2
+     }
+    }
+   }
+  },
+  {
+   "n": 49,
+   "test": "T-87",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 2
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:19.998Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 50,
+   "test": "T-87",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 2
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:19.998Z",
+    "unchanged": true
+   }
+  },
+  {
+   "n": 51,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/pipeline-publications",
+   "request": {
+    "reportVersion": "C2",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_c077bd2c28ea7cd1e4fdaeb02e39bfa0",
+    "requestId": 900000000005,
+    "rev": 2,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "PUBLISHED",
+    "current": false,
+    "pdfInputId": "in_085143303164f9456daf268b07a1342e",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 52,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/2/publish",
+   "request": null,
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "ALREADY_PUBLISHED",
+     "message": "這一版已經發布過（現行版是 1）；要切回這一版請登入後退回（POST …/2024Q3/rollback）",
+     "details": {
+      "current": 1
+     }
+    }
+   }
+  },
+  {
+   "n": 53,
+   "test": "T-87",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/8081",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "period": "2024Q3",
+      "rev": 2,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:20.026Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C2",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:20.026Z"
+      }
+     },
+     {
+      "period": "2024Q3",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.998Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.998Z"
+      }
+     },
+     {
+      "period": "2024Q2",
+      "rev": 2,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.932Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B2",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.932Z"
+      }
+     },
+     {
+      "period": "2024Q2",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.859Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.859Z"
+      }
+     },
+     {
+      "period": "2024Q1",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.769Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "A1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.769Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 54,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/pipeline-publications",
+   "request": {
+    "reportVersion": "C3",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_205b0bdc6acc68b1779174fb22447620",
+    "requestId": 900000000006,
+    "rev": 3,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": "in_085143303164f9456daf268b07a1342e",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 55,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_61e27b3e1dac23f2cbb04bf346ac3364",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:20.076Z"
+   }
+  },
+  {
+   "n": 56,
+   "test": "T-87",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2024Q3/3",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2024Q3\",\"revision\":3,\"report_version\":\"C3\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"6e24f1a1b8100119869800e7dae4af79079719797660083d1d9188555ed10286\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"C3\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"C3\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000006,
+    "publication": {
+     "pdfInputId": "in_085143303164f9456daf268b07a1342e",
+     "reportVersion": "C3",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_61e27b3e1dac23f2cbb04bf346ac3364",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 57,
+   "test": "T-87",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/3/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 3,
+    "publishedAt": "2026-12-30T08:08:20.088Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 58,
+   "test": "T-87",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/8081/2024Q3/rollback",
+   "request": {
+    "rev": 2,
+    "expectedCurrent": 1
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "VERSION_CONFLICT",
+     "message": "現行版已經不是 1（目前 3），沒有退回",
+     "details": {
+      "reason": "CURRENT_CHANGED",
+      "current": 3
+     }
+    }
+   }
+  },
+  {
+   "n": 59,
+   "test": "T-87",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/8081",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "period": "2024Q3",
+      "rev": 3,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:20.088Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C3",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:20.088Z"
+      }
+     },
+     {
+      "period": "2024Q3",
+      "rev": 2,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:20.026Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C2",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:20.026Z"
+      }
+     },
+     {
+      "period": "2024Q3",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.998Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "C1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.998Z"
+      }
+     },
+     {
+      "period": "2024Q2",
+      "rev": 2,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.932Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B2",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.932Z"
+      }
+     },
+     {
+      "period": "2024Q2",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.859Z",
+      "current": false,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "B1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.859Z"
+      }
+     },
+     {
+      "period": "2024Q1",
+      "rev": 1,
+      "status": "PUBLISHED",
+      "title": "t",
+      "generatedAt": "2026-12-23T02:00:00.000Z",
+      "url": null,
+      "files": [],
+      "publishedAt": "2026-12-30T08:08:19.769Z",
+      "current": true,
+      "tracking": {
+       "state": "ACTIVE",
+       "reportVersion": "A1",
+       "display": {
+        "evidenceDate": "2026-12-21",
+        "priceDate": "2026-12-22",
+        "financialPeriod": "2026Q3",
+        "scorePeriod": "2026Q3",
+        "valuationDate": "2026-12-22"
+       },
+       "updatedAt": "2026-12-30T08:08:19.769Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 60,
+   "test": "T-88",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 2,
+    "updatedAt": "2026-12-30T08:08:19.763Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 61,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/2024Q4/pipeline-publications",
+   "request": {
+    "reportVersion": "D1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "b5e9e0ebd6e6b57db3f29acf7c7defdaecfb4562ef5b685bd32ad56611539004",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_1a078c6d0ed869bb4db45cc892240a7a",
+    "requestId": 900000000007,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": null,
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 62,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_6b0f69d550a2092f619594c17fbf2634",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:20.136Z"
+   }
+  },
+  {
+   "n": 63,
+   "test": "T-88",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/2330/2024Q4/1",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"2330\",\"company_name\":\"致新\",\"report_period\":\"2024Q4\",\"revision\":1,\"report_version\":\"D1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"b5e9e0ebd6e6b57db3f29acf7c7defdaecfb4562ef5b685bd32ad56611539004\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"D1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"D1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000007,
+    "publication": {
+     "pdfInputId": "in_fca904a58b55b98042e00e47fb8cc494",
+     "reportVersion": "D1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_6b0f69d550a2092f619594c17fbf2634",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 64,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/2024Q4/1/publish",
+   "request": null,
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "NOT_IN_PILOT",
+     "message": "2330 不在自動發布的試行名單",
+     "details": {
+      "version": 2
+     }
+    }
+   }
+  },
+  {
+   "n": 65,
+   "test": "T-88",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 2,
+    "updatedAt": "2026-12-30T08:08:19.763Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 66,
+   "test": "T-88",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": false,
+    "baseVersion": 2
+   },
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 3,
+    "updatedAt": "2026-12-30T08:08:20.161Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 67,
+   "test": "T-88",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/2330/requests",
+   "request": {
+    "period": "2024Q4"
+   },
+   "status": 202,
+   "body": {
+    "id": 1,
+    "status": "QUEUED",
+    "createdAt": "2026-12-30T08:08:20.165Z",
+    "rev": 2,
+    "settings": null,
+    "run": "local_full_20261014_171209"
+   }
+  },
+  {
+   "n": 68,
+   "test": "T-88",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/requests?status=QUEUED&limit=200",
+   "request": null,
+   "status": 200,
+   "body": {
+    "requests": [
+     {
+      "id": 1,
+      "code": "2330",
+      "period": "2024Q4",
+      "trigger": "MANUAL",
+      "status": "QUEUED",
+      "createdAt": "2026-12-30T08:08:20.165Z",
+      "rev": 2,
+      "settings": null,
+      "run": "local_full_20261014_171209",
+      "runHash": "0617b2d9825d14d7",
+      "runHashes": {
+       "summary": "6da4caa0c09627c2",
+       "vparams": "d317398c87b62821",
+       "tr": "f3cac13041ed684b",
+       "nodes": "3780aa6eb630ec92"
+      },
+      "scheduleId": null
+     }
+    ]
+   }
+  },
+  {
+   "n": 69,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_1cada9e199be17922b5232fc5b706d6f",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:20.172Z"
+   }
+  },
+  {
+   "n": 70,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/2024Q4/pipeline-publications",
+   "request": {
+    "reportVersion": "D1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "b5e9e0ebd6e6b57db3f29acf7c7defdaecfb4562ef5b685bd32ad56611539004",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": "pp_1a078c6d0ed869bb4db45cc892240a7a",
+    "requestId": 900000000007,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": false,
+    "state": "DRAFT",
+    "current": false,
+    "pdfInputId": "in_fca904a58b55b98042e00e47fb8cc494",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 71,
+   "test": "T-88",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/2330/2024Q4/2",
+   "request": {
+    "status": "DRAFT",
+    "title": "m",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"2330\",\"company_name\":\"致新\",\"report_period\":\"2024Q4\",\"revision\":2,\"report_version\":\"M1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"b5e9e0ebd6e6b57db3f29acf7c7defdaecfb4562ef5b685bd32ad56611539004\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"M1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"M1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 1,
+    "publication": {
+     "pdfInputId": "in_fca904a58b55b98042e00e47fb8cc494",
+     "reportVersion": "M1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_1cada9e199be17922b5232fc5b706d6f",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+     "scoreItemIds": [
+      "M1"
+     ]
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 72,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/2024Q4/pipeline-publications",
+   "request": {
+    "reportVersion": "M1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "b5e9e0ebd6e6b57db3f29acf7c7defdaecfb4562ef5b685bd32ad56611539004",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "MANUAL_DRAFT_EXISTS",
+     "message": "同一報告版本已有手動草稿（rev 2），自動流程不接手",
+     "details": {
+      "rev": 2,
+      "blockedRecorded": true
+     }
+    }
+   }
+  },
+  {
+   "n": 73,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/2024Q4/2/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 2,
+    "publishedAt": "2026-12-30T08:08:20.189Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 74,
+   "test": "T-88",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/2330/2024Q4/pipeline-publications",
+   "request": {
+    "reportVersion": "M1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "b5e9e0ebd6e6b57db3f29acf7c7defdaecfb4562ef5b685bd32ad56611539004",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 200,
+   "body": {
+    "publicationId": null,
+    "requestId": 1,
+    "rev": 2,
+    "source": "MANUAL",
+    "created": false,
+    "state": "PUBLISHED",
+    "current": true,
+    "pdfInputId": "in_fca904a58b55b98042e00e47fb8cc494",
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": null
+   }
+  },
+  {
+   "n": 75,
+   "test": "T-89",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 3,
+    "updatedAt": "2026-12-30T08:08:20.161Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 76,
+   "test": "T-89",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": true,
+    "baseVersion": 3
+   },
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 4,
+    "updatedAt": "2026-12-30T08:08:20.232Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 77,
+   "test": "T-89",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q1/pipeline-publications",
+   "request": {
+    "reportVersion": "E1",
+    "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+    "expectedRun": "local_full_20261014_171209",
+    "expectedRunHash": "0617b2d9825d14d7",
+    "companyName": "致新"
+   },
+   "status": 201,
+   "body": {
+    "publicationId": "pp_e91cdc416adc625aad9c770fc560be05",
+    "requestId": 900000000008,
+    "rev": 1,
+    "source": "PIPELINE",
+    "created": true,
+    "state": "CREATED",
+    "current": false,
+    "pdfInputId": null,
+    "run": "local_full_20261014_171209",
+    "runHash": "0617b2d9825d14d7",
+    "runHashes": {
+     "summary": "6da4caa0c09627c2",
+     "vparams": "d317398c87b62821",
+     "tr": "f3cac13041ed684b",
+     "nodes": "3780aa6eb630ec92"
+    }
+   }
+  },
+  {
+   "n": 78,
+   "test": "T-89",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/news-snapshots",
+   "request": {
+    "items": []
+   },
+   "status": 201,
+   "body": {
+    "id": "ns_5b40cf4511ff6b1a21a2a32a1069e082",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "count": 0,
+    "createdAt": "2026-12-30T08:08:20.242Z"
+   }
+  },
+  {
+   "n": 79,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/1",
+   "request": {
+    "status": "DRAFT",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00Z",
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2025Q1\",\"revision\":1,\"report_version\":\"E1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"E1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"E1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "requestId": 900000000008,
+    "publication": {
+     "pdfInputId": "in_87a9f88c5e3926a1e5d8d756e8b98ef5",
+     "reportVersion": "E1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "newsSnapshotId": "ns_5b40cf4511ff6b1a21a2a32a1069e082",
+     "newsSnapshotSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok"
+   }
+  },
+  {
+   "n": 80,
+   "test": "T-89",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q1/1/publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "current": 1,
+    "publishedAt": "2026-12-30T08:08:20.258Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 81,
+   "test": "T-89",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/8081/2025Q1/1",
+   "request": null,
+   "status": 200,
+   "body": {
+    "period": "2025Q1",
+    "rev": 1,
+    "status": "PUBLISHED",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00.000Z",
+    "url": null,
+    "files": [],
+    "publishedAt": "2026-12-30T08:08:20.258Z",
+    "current": true,
+    "tracking": {
+     "state": "ACTIVE",
+     "reportVersion": "E1",
+     "display": {
+      "evidenceDate": "2026-12-21",
+      "priceDate": "2026-12-22",
+      "financialPeriod": "2026Q3",
+      "scorePeriod": "2026Q3",
+      "valuationDate": "2026-12-22"
+     },
+     "updatedAt": "2026-12-30T08:08:20.258Z"
+    },
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2025Q1\",\"revision\":1,\"report_version\":\"E1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"E1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"E1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "inputs": [
+     {
+      "id": "in_87a9f88c5e3926a1e5d8d756e8b98ef5",
+      "name": "r.pdf",
+      "mime": "application/pdf",
+      "bytes": 33,
+      "sha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+      "createdAt": "2026-12-30T08:08:20.247Z"
+     }
+    ],
+    "lineage": {
+     "reportVersion": "E1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "requestId": 900000000008,
+     "scoreItemIds": [],
+     "publishedAt": "2026-12-30T08:08:20.258Z",
+     "current": true,
+     "pdf": {
+      "name": "r.pdf",
+      "bytes": 33,
+      "sha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+      "downloadable": true
+     },
+     "news": {
+      "id": "ns_5b40cf4511ff6b1a21a2a32a1069e082",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "createdAt": "2026-12-30T08:08:20.242Z",
+      "items": []
+     }
+    },
+    "presentation": null
+   }
+  },
+  {
+   "n": 82,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/1/presentation",
+   "request": {
+    "overview": {
+     "lead": "重點文字",
+     "conditions": [
+      {
+       "id": "kupei_events",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "margin_of_safety",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "short_term_momentum",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "market_expectation",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "bear_thesis",
+       "met": null,
+       "data": "數據",
+       "flip": "推翻條件"
+      }
+     ]
+    },
+    "charts": {
+     "valuation": {
+      "unit": "TWD",
+      "reportPriceDate": "2026-12-22",
+      "reportPrice": 227,
+      "kupei": {
+       "lower": 168.21,
+       "center": 366.8,
+       "upper": 488.84
+      },
+      "historicalPe": null
+     },
+     "monthlyRevenue": {
+      "unit": "TWD_100M",
+      "points": [
+       {
+        "month": "2026-11",
+        "value": 6.51534,
+        "yoyPct": -4.12
+       }
+      ]
+     },
+     "quarterlyEps": {
+      "unit": "TWD",
+      "points": [
+       {
+        "quarter": "2026Q4",
+        "value": 4.65,
+        "estimated": true
+       }
+      ]
+     },
+     "grossMargin": {
+      "unit": "PCT",
+      "thresholdPct": 37.7,
+      "points": [
+       {
+        "quarter": "2026Q3",
+        "value": 40.65
+       }
+      ]
+     },
+     "extra": 1
+    },
+    "binding": {
+     "reportVersion": "E1",
+     "summarySha256": "8e1d9e59d66f5fe31bc4bc33a2176d0c84166fa0e2095a3acbc5d2e2bd32c2cf",
+     "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+     "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+   },
+   "status": 400,
+   "body": {
+    "error": {
+     "code": "BAD_REQUEST",
+     "message": "圖表資料不合格：BAD_CHARTS（charts）",
+     "details": {
+      "reason": "BAD_CHARTS",
+      "field": "charts"
+     }
+    }
+   }
+  },
+  {
+   "n": 83,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/1/presentation",
+   "request": {
+    "overview": {
+     "lead": "重點文字",
+     "conditions": [
+      {
+       "id": "kupei_events",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "margin_of_safety",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "short_term_momentum",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "market_expectation",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "bear_thesis",
+       "met": null,
+       "data": "數據",
+       "flip": "推翻條件"
+      }
+     ]
+    },
+    "charts": {
+     "valuation": {
+      "unit": "TWD",
+      "reportPriceDate": "2026-12-22",
+      "reportPrice": 227,
+      "kupei": {
+       "lower": 168.21,
+       "center": 366.8,
+       "upper": 488.84
+      },
+      "historicalPe": null
+     },
+     "monthlyRevenue": {
+      "unit": "TWD_100M",
+      "points": [
+       {
+        "month": "2026-11",
+        "value": 6.51534,
+        "yoyPct": -4.12
+       }
+      ]
+     },
+     "quarterlyEps": {
+      "unit": "TWD",
+      "points": [
+       {
+        "quarter": "2026Q4",
+        "value": 4.65,
+        "estimated": true
+       }
+      ]
+     },
+     "grossMargin": {
+      "unit": "PCT",
+      "thresholdPct": 37.7,
+      "points": [
+       {
+        "quarter": "2026Q3",
+        "value": 40.65
+       }
+      ]
+     }
+    },
+    "binding": {
+     "reportVersion": "E1",
+     "summarySha256": "8e1d9e59d66f5fe31bc4bc33a2176d0c84166fa0e2095a3acbc5d2e2bd32c2cf",
+     "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+     "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "attachedAt": "2026-12-30T08:08:20.276Z",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 84,
+   "test": "T-89",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 4,
+    "updatedAt": "2026-12-30T08:08:20.232Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 85,
+   "test": "T-89",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": false,
+    "baseVersion": 4
+   },
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 5,
+    "updatedAt": "2026-12-30T08:08:20.285Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 86,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/1/presentation",
+   "request": {
+    "overview": {
+     "lead": "重點文字",
+     "conditions": [
+      {
+       "id": "kupei_events",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "margin_of_safety",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "short_term_momentum",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "market_expectation",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "bear_thesis",
+       "met": null,
+       "data": "數據",
+       "flip": "推翻條件"
+      }
+     ]
+    },
+    "charts": {
+     "valuation": {
+      "unit": "TWD",
+      "reportPriceDate": "2026-12-22",
+      "reportPrice": 227,
+      "kupei": {
+       "lower": 168.21,
+       "center": 366.8,
+       "upper": 488.84
+      },
+      "historicalPe": null
+     },
+     "monthlyRevenue": {
+      "unit": "TWD_100M",
+      "points": [
+       {
+        "month": "2026-11",
+        "value": 6.51534,
+        "yoyPct": -4.12
+       }
+      ]
+     },
+     "quarterlyEps": {
+      "unit": "TWD",
+      "points": [
+       {
+        "quarter": "2026Q4",
+        "value": 4.65,
+        "estimated": true
+       }
+      ]
+     },
+     "grossMargin": {
+      "unit": "PCT",
+      "thresholdPct": 37.7,
+      "points": [
+       {
+        "quarter": "2026Q3",
+        "value": 40.65
+       }
+      ]
+     }
+    },
+    "binding": {
+     "reportVersion": "E1",
+     "summarySha256": "8e1d9e59d66f5fe31bc4bc33a2176d0c84166fa0e2095a3acbc5d2e2bd32c2cf",
+     "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+     "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "attachedAt": "2026-12-30T08:08:20.276Z",
+    "unchanged": true
+   }
+  },
+  {
+   "n": 87,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/1/presentation",
+   "request": {
+    "overview": {
+     "lead": "改",
+     "conditions": [
+      {
+       "id": "kupei_events",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "margin_of_safety",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "short_term_momentum",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "market_expectation",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "bear_thesis",
+       "met": null,
+       "data": "數據",
+       "flip": "推翻條件"
+      }
+     ]
+    },
+    "charts": {
+     "valuation": {
+      "unit": "TWD",
+      "reportPriceDate": "2026-12-22",
+      "reportPrice": 227,
+      "kupei": {
+       "lower": 168.21,
+       "center": 366.8,
+       "upper": 488.84
+      },
+      "historicalPe": null
+     },
+     "monthlyRevenue": {
+      "unit": "TWD_100M",
+      "points": [
+       {
+        "month": "2026-11",
+        "value": 6.51534,
+        "yoyPct": -4.12
+       }
+      ]
+     },
+     "quarterlyEps": {
+      "unit": "TWD",
+      "points": [
+       {
+        "quarter": "2026Q4",
+        "value": 4.65,
+        "estimated": true
+       }
+      ]
+     },
+     "grossMargin": {
+      "unit": "PCT",
+      "thresholdPct": 37.7,
+      "points": [
+       {
+        "quarter": "2026Q3",
+        "value": 40.65
+       }
+      ]
+     }
+    },
+    "binding": {
+     "reportVersion": "E1",
+     "summarySha256": "8e1d9e59d66f5fe31bc4bc33a2176d0c84166fa0e2095a3acbc5d2e2bd32c2cf",
+     "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+     "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "PRESENTATION_CONFLICT",
+     "message": "這一版已經附掛過不同的圖表，寫入後不能改",
+     "details": {
+      "reason": "ATTACHED",
+      "attachedAt": "2026-12-30T08:08:20.276Z"
+     }
+    }
+   }
+  },
+  {
+   "n": 88,
+   "test": "T-89",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/8081/2025Q1/1",
+   "request": null,
+   "status": 200,
+   "body": {
+    "period": "2025Q1",
+    "rev": 1,
+    "status": "PUBLISHED",
+    "title": "t",
+    "generatedAt": "2026-12-23T02:00:00.000Z",
+    "url": null,
+    "files": [],
+    "publishedAt": "2026-12-30T08:08:20.258Z",
+    "current": true,
+    "tracking": {
+     "state": "ACTIVE",
+     "reportVersion": "E1",
+     "display": {
+      "evidenceDate": "2026-12-21",
+      "priceDate": "2026-12-22",
+      "financialPeriod": "2026Q3",
+      "scorePeriod": "2026Q3",
+      "valuationDate": "2026-12-22"
+     },
+     "updatedAt": "2026-12-30T08:08:20.258Z"
+    },
+    "summary": "{\"format\":\"kupei-report-publication/1\",\"publication\":{\"stock_id\":\"8081\",\"company_name\":\"致新\",\"report_period\":\"2025Q1\",\"revision\":1,\"report_version\":\"E1\",\"generated_at\":\"2026-12-23T10:00:00+08:00\",\"financial_period\":\"2026Q3\",\"score_period\":\"2026Q3\",\"valuation_date\":\"2026-12-22\",\"price_date\":\"2026-12-22\",\"evidence_date\":\"2026-12-21\",\"evidence_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"evidence_status\":\"OK\",\"partial_reasons\":[],\"pdf_sha256\":\"ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b\",\"pipeline_version\":\"p-1\",\"malware_scan_status\":\"PASSED\",\"claude_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"E1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"codex_signoff\":{\"role\":\"r\",\"signer\":\"x\",\"signed_at\":\"2026-12-23T10:00:00+08:00\",\"report_version\":\"E1\",\"evidence\":\"E-1\",\"result\":\"通過\"},\"publication_status\":\"PUBLISHED\"},\"sections\":[{\"id\":\"short_term_check\",\"text\":\"short_term_check：測試內容\"},{\"id\":\"valuation\",\"text\":\"valuation：測試內容\"},{\"id\":\"growth_driver\",\"text\":\"growth_driver：測試內容\"},{\"id\":\"thesis_counter\",\"text\":\"thesis_counter：測試內容\"},{\"id\":\"limits\",\"text\":\"limits：測試內容\"},{\"id\":\"report_info\",\"text\":\"report_info：測試內容\"}]}",
+    "inputs": [
+     {
+      "id": "in_87a9f88c5e3926a1e5d8d756e8b98ef5",
+      "name": "r.pdf",
+      "mime": "application/pdf",
+      "bytes": 33,
+      "sha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+      "createdAt": "2026-12-30T08:08:20.247Z"
+     }
+    ],
+    "lineage": {
+     "reportVersion": "E1",
+     "run": "local_full_20261014_171209",
+     "runHash": "0617b2d9825d14d7",
+     "requestId": 900000000008,
+     "scoreItemIds": [],
+     "publishedAt": "2026-12-30T08:08:20.258Z",
+     "current": true,
+     "pdf": {
+      "name": "r.pdf",
+      "bytes": 33,
+      "sha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+      "downloadable": true
+     },
+     "news": {
+      "id": "ns_5b40cf4511ff6b1a21a2a32a1069e082",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "createdAt": "2026-12-30T08:08:20.242Z",
+      "items": []
+     }
+    },
+    "presentation": {
+     "source": "ATTACHED",
+     "overview": {
+      "lead": "重點文字",
+      "conditions": [
+       {
+        "id": "kupei_events",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "margin_of_safety",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "short_term_momentum",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "market_expectation",
+        "met": true,
+        "data": "數據",
+        "flip": "推翻條件"
+       },
+       {
+        "id": "bear_thesis",
+        "met": null,
+        "data": "數據",
+        "flip": "推翻條件"
+       }
+      ]
+     },
+     "charts": {
+      "valuation": {
+       "unit": "TWD",
+       "reportPriceDate": "2026-12-22",
+       "reportPrice": 227,
+       "kupei": {
+        "lower": 168.21,
+        "center": 366.8,
+        "upper": 488.84
+       },
+       "historicalPe": null
+      },
+      "monthlyRevenue": {
+       "unit": "TWD_100M",
+       "points": [
+        {
+         "month": "2026-11",
+         "value": 6.51534,
+         "yoyPct": -4.12
+        }
+       ]
+      },
+      "quarterlyEps": {
+       "unit": "TWD",
+       "points": [
+        {
+         "quarter": "2026Q4",
+         "value": 4.65,
+         "estimated": true
+        }
+       ]
+      },
+      "grossMargin": {
+       "unit": "PCT",
+       "thresholdPct": 37.7,
+       "points": [
+        {
+         "quarter": "2026Q3",
+         "value": 40.65
+        }
+       ]
+      }
+     },
+     "binding": {
+      "reportVersion": "E1",
+      "summarySha256": "8e1d9e59d66f5fe31bc4bc33a2176d0c84166fa0e2095a3acbc5d2e2bd32c2cf",
+      "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+      "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     },
+     "attachedAt": "2026-12-30T08:08:20.276Z"
+    }
+   }
+  },
+  {
+   "n": 89,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/1/presentation",
+   "request": {
+    "overview": {
+     "lead": "重點文字",
+     "conditions": [
+      {
+       "id": "kupei_events",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "margin_of_safety",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "short_term_momentum",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "market_expectation",
+       "met": true,
+       "data": "數據",
+       "flip": "推翻條件"
+      },
+      {
+       "id": "bear_thesis",
+       "met": null,
+       "data": "數據",
+       "flip": "推翻條件"
+      }
+     ]
+    },
+    "charts": {
+     "valuation": {
+      "unit": "TWD",
+      "reportPriceDate": "2026-12-22",
+      "reportPrice": 227,
+      "kupei": {
+       "lower": 168.21,
+       "center": 366.8,
+       "upper": 488.84
+      },
+      "historicalPe": null
+     },
+     "monthlyRevenue": {
+      "unit": "TWD_100M",
+      "points": [
+       {
+        "month": "2026-11",
+        "value": 6.51534,
+        "yoyPct": -4.12
+       }
+      ]
+     },
+     "quarterlyEps": {
+      "unit": "TWD",
+      "points": [
+       {
+        "quarter": "2026Q4",
+        "value": 4.65,
+        "estimated": true
+       }
+      ]
+     },
+     "grossMargin": {
+      "unit": "PCT",
+      "thresholdPct": 37.7,
+      "points": [
+       {
+        "quarter": "2026Q3",
+        "value": 40.65
+       }
+      ]
+     }
+    },
+    "binding": {
+     "reportVersion": "E1",
+     "summarySha256": "8e1d9e59d66f5fe31bc4bc33a2176d0c84166fa0e2095a3acbc5d2e2bd32c2cf",
+     "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "pdfSha256": "ef1106526d23bd46f56628549d881c6c5d386c704e484bf41bc806917755aa3b",
+     "sourcePackageSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "pad": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "status": 413,
+   "body": {
+    "error": {
+     "code": "TOO_LARGE",
+     "message": "內容超過 64 KB"
+    }
+   }
+  },
+  {
+   "n": 90,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/blocked",
+   "request": {
+    "reportVersion": "E2",
+    "reasonCode": "PARSE_FAILED",
+    "attemptedAt": "2026-12-30T08:08:20.307Z"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "unchanged": false
+   }
+  },
+  {
+   "n": 91,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/blocked",
+   "request": {
+    "reportVersion": "E2",
+    "reasonCode": "PARSE_FAILED",
+    "attemptedAt": "2026-12-30T08:08:20.307Z"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "unchanged": true
+   }
+  },
+  {
+   "n": 92,
+   "test": "T-89",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 200,
+   "body": {
+    "reports": [
+     {
+      "code": "2330",
+      "name": "致新",
+      "current": {
+       "period": "2024Q4",
+       "rev": 2,
+       "reportVersion": "M1",
+       "reportDate": "2026-12-23",
+       "publishedAt": "2026-12-30T08:08:20.189Z",
+       "format": "kupei-report-publication/1",
+       "lead": null,
+       "conditions": null,
+       "evidenceStatus": "OK",
+       "partialReasons": [],
+       "tracking": {
+        "state": "ACTIVE",
+        "reportVersion": "M1",
+        "display": {
+         "evidenceDate": "2026-12-21",
+         "priceDate": "2026-12-22",
+         "financialPeriod": "2026Q3",
+         "scorePeriod": "2026Q3",
+         "valuationDate": "2026-12-22"
+        },
+        "updatedAt": "2026-12-30T08:08:20.189Z"
+       }
+      },
+      "lastBlocked": null
+     },
+     {
+      "code": "8081",
+      "name": "致新",
+      "current": {
+       "period": "2025Q1",
+       "rev": 1,
+       "reportVersion": "E1",
+       "reportDate": "2026-12-23",
+       "publishedAt": "2026-12-30T08:08:20.258Z",
+       "format": "kupei-report-publication/1",
+       "lead": "重點文字",
+       "conditions": [
+        {
+         "id": "kupei_events",
+         "met": true
+        },
+        {
+         "id": "margin_of_safety",
+         "met": true
+        },
+        {
+         "id": "short_term_momentum",
+         "met": true
+        },
+        {
+         "id": "market_expectation",
+         "met": true
+        },
+        {
+         "id": "bear_thesis",
+         "met": null
+        }
+       ],
+       "evidenceStatus": "OK",
+       "partialReasons": [],
+       "tracking": {
+        "state": "ACTIVE",
+        "reportVersion": "E1",
+        "display": {
+         "evidenceDate": "2026-12-21",
+         "priceDate": "2026-12-22",
+         "financialPeriod": "2026Q3",
+         "scorePeriod": "2026Q3",
+         "valuationDate": "2026-12-22"
+        },
+        "updatedAt": "2026-12-30T08:08:20.258Z"
+       }
+      },
+      "lastBlocked": {
+       "code": "PARSE_FAILED",
+       "message": "報告內容解析失敗",
+       "at": "2026-12-30T08:08:20.307Z",
+       "period": "2025Q1",
+       "reportVersion": "E2"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 93,
+   "test": "T-89",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q1/blocked",
+   "request": {
+    "reportVersion": "E2",
+    "reasonCode": "/Users/x",
+    "attemptedAt": "2026-12-30T08:08:20.307Z"
+   },
+   "status": 400,
+   "body": {
+    "error": {
+     "code": "BAD_REQUEST",
+     "message": "reasonCode 要是 SIGNOFF_INVALID、REVIEW_NOT_PASSED、EVIDENCE_MISMATCH、RUN_MISMATCH、PDF_MISMATCH、SCAN_FAILED、PARSE_FAILED、CHART_SOURCE_INVALID、CONTENT_REJECTED、REPORT_VERSION_CONFLICT、INTERNAL_ERROR、MANUAL_DRAFT_EXISTS 其中之一"
+    }
+   }
+  },
+  {
+   "n": 94,
+   "test": "T-90",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "UNAUTHENTICATED",
+     "message": "權杖不對"
+    }
+   }
+  },
+  {
+   "n": 95,
+   "test": "T-90",
+   "as": "write",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "這個權杖只能讀取評分資料與行情"
+    }
+   }
+  },
+  {
+   "n": 96,
+   "test": "T-90",
+   "as": "read",
+   "method": "GET",
+   "path": "/api/reports/overview",
+   "request": null,
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "這個權杖只能讀取評分資料與行情"
+    }
+   }
+  },
+  {
+   "n": 97,
+   "test": "T-90",
+   "as": "push",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": true,
+    "baseVersion": 1
+   },
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "UNAUTHENTICATED",
+     "message": "權杖不對"
+    }
+   }
+  },
+  {
+   "n": 98,
+   "test": "T-90",
+   "as": "write",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": true,
+    "baseVersion": 1
+   },
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "這個權杖只能讀取評分資料與行情"
+    }
+   }
+  },
+  {
+   "n": 99,
+   "test": "T-90",
+   "as": "read",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": true,
+    "baseVersion": 1
+   },
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "這個權杖只能讀取評分資料與行情"
+    }
+   }
+  },
+  {
+   "n": 100,
+   "test": "T-90",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q2/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 2
+   },
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "UNAUTHENTICATED",
+     "message": "權杖不對"
+    }
+   }
+  },
+  {
+   "n": 101,
+   "test": "T-90",
+   "as": "write",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q2/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 2
+   },
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "這個權杖只能讀取評分資料與行情"
+    }
+   }
+  },
+  {
+   "n": 102,
+   "test": "T-90",
+   "as": "read",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q2/rollback",
+   "request": {
+    "rev": 1,
+    "expectedCurrent": 2
+   },
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "這個權杖只能讀取評分資料與行情"
+    }
+   }
+  },
+  {
+   "n": 103,
+   "test": "T-90",
+   "as": "push",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 5,
+    "updatedAt": "2026-12-30T08:08:20.285Z"
+   }
+  },
+  {
+   "n": 104,
+   "test": "T-90",
+   "as": "login",
+   "method": "GET",
+   "path": "/api/reports/auto-publish",
+   "request": null,
+   "status": 200,
+   "body": {
+    "enabled": false,
+    "pilotCodes": [
+     "8081",
+     "8114"
+    ],
+    "version": 5,
+    "updatedAt": "2026-12-30T08:08:20.285Z",
+    "updatedBy": "(測試帳號)"
+   }
+  },
+  {
+   "n": 105,
+   "test": "T-90",
+   "as": "push",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q2/current",
+   "request": {
+    "rev": 1
+   },
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "FORBIDDEN",
+     "message": "推送權杖不能切換現行版；請登入後用 POST …/<period>/rollback"
+    }
+   }
+  },
+  {
+   "n": 106,
+   "test": "T-90",
+   "as": "login",
+   "method": "POST",
+   "path": "/api/reports/8081/2025Q2/pipeline-publications",
+   "request": {},
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "UNAUTHENTICATED",
+     "message": "權杖不對"
+    }
+   }
+  },
+  {
+   "n": 107,
+   "test": "T-90",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q2/1/presentation",
+   "request": {},
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "UNAUTHENTICATED",
+     "message": "權杖不對"
+    }
+   }
+  },
+  {
+   "n": 108,
+   "test": "T-90",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/8081/2025Q2/blocked",
+   "request": {},
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "UNAUTHENTICATED",
+     "message": "權杖不對"
+    }
+   }
+  },
+  {
+   "n": 109,
+   "test": "T-90",
+   "as": "login",
+   "method": "PUT",
+   "path": "/api/reports/auto-publish",
+   "request": {
+    "enabled": true,
+    "baseVersion": 1
+   },
+   "status": 409,
+   "body": {
+    "error": {
+     "code": "VERSION_CONFLICT",
+     "message": "baseVersion 不是目前版本（目前 5）",
+     "details": {
+      "version": 5,
+      "enabled": false
+     }
+    }
+   }
+  }
+ ]
+}
