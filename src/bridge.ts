@@ -11,7 +11,7 @@
  */
 import './bridge.css'
 import { createKupeiClient, KupeiError, quoteOf } from './kupei-client'
-import { createReportPublishing, redirectPublishing } from './report-publishing'
+import { createReportPublishing } from './report-publishing'
 import type { Dataset } from './kupei-client'
 import type { History as Hist, LatestResponse, LiveQuotes, TreeNode } from './kupei-types'
 
@@ -63,9 +63,7 @@ const summaryMeta = new Map<string, MetaMap | null>() // run → company_meta
 const postStatus = new Map<string, number>() // 代號 → 最後一次產生請求的 HTTP 狀態
 function wrapFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-  // REPORT-05 的四個端點：換成真正的網址（見 report-publishing.ts）；其他請求不變
-  const [to, toInit] = redirectPublishing(BASE, url, init)
-  return fetch(to === url ? input : to, toInit).then(async (res) => {
+  return fetch(input, init).then(async (res) => {
     const sm = /\/data\/([^/?#]+)\/summary\.json(?:[?#]|$)/.exec(url)
     if (sm && res.ok) {
       const body = await res.json()
@@ -103,7 +101,7 @@ const client = createClientQuietly({
   },
 })
 
-/** REPORT-05 四個端點（starter 沒有，見 report-publishing.ts） */
+/** REPORT-05 四個端點（使用官方 starter，見 report-publishing.ts） */
 const publishing = createReportPublishing(client)
 
 /* ---------------- 資料轉換：Dataset → UI 形狀 ---------------- */

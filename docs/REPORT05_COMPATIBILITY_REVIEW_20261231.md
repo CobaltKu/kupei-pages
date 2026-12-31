@@ -1,0 +1,12 @@
+# REPORT-05 相容性修正（2026-12-31，待Claude複查）
+
+依PR10固定head12453bdd4efdfa54db10354ced8de5e48435365a與Adem e6f0f96回交完成可獨立修正。
+
+- MANUAL已發布回應可接受publicationId與runHashes=null，仍驗requestId、rev、run／runHash格式及原summary的公司／期別／版本／evidence／PDF綁定。PIPELINE不可缺識別與runHashes。恢復state容許MANUAL空識別，遺失附掛回應後只查回、不重送。
+- presentation本文改為overview、charts、binding三個根鍵，五項綁定放binding；查回比對同形狀，summary仍以原UTF-8字串計SHA。
+- VERSION_CONFLICT且details.reason=NEWER_PUBLISHED回SKIPPED，避免舊版自動復原及誤報blocked；其他VERSION_CONFLICT不套此例外。PRESENTATION_CONFLICT轉人工，不覆寫附掛。RUN_UNAVAILABLE 503寫入維持RECONCILE_REQUIRED，沒有改送blocked。
+- Pages的kupei-client.ts與kupei-types.ts直接採PR10原檔，未手改後端starter。report-publishing改薄包裝，直接呼叫官方四方法；object參數與overview陣列對接既有bridge。移除佔位網址與fetch轉送。沒有合併PR10其餘文件，尚待Adem更新重送schema。
+
+驗證結果為Python六組184項通過（新增7項反向情境），starter26項、REPORT-05假後端頁面88項通過。型別、Vite本機建置、產物憑證掃描與diff檢查通過。首次建置因sandbox無法寫Pages暫存檔，已以核准權限重跑成功。全部採合成來源與假後端，未驗真實掃毒、正式API或私人後端實作。
+
+Claude請複查MANUAL null及state恢復、PIPELINE拒絕空值、巢狀binding與錯誤分類，以及官方starter替換後登入閘門、401清除、429僅GET重試、409 details與寫入不重送。G2原通過保留，本次相容性另待複查。Adem仍補正式重送schema／可追溯測試log／競態及30天邊界證據；自動重送維持未放行。正式transport、批次入口、migration／部署、試行與排程未接，舊驗收不結案。分析報告優化與其他工作者的NEWS-06未提交更新保留，不納入本輪提交。
